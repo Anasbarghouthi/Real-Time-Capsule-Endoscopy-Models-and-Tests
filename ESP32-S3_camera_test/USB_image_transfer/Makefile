@@ -3,11 +3,12 @@ PORT ?=
 COUNT ?= 1
 
 .DEFAULT_GOAL := help
-.PHONY: help ports photo night ir-on ir-off require-port test usb-test
+.PHONY: help ports stream photo night ir-on ir-off require-port test usb-test
 
 help:
 	@echo USB camera commands:
 	@echo   make ports               List available serial ports
+	@echo   make stream PORT=COM5    Capture continuously at target 2 fps
 	@echo   make photo PORT=COM5     Capture a normal photo
 	@echo   make night PORT=COM5     Capture an infrared photo
 	@echo   make ir-on PORT=COM5     Turn on the infrared LEDs
@@ -23,6 +24,9 @@ require-port:
 
 photo: require-port
 	"$(PYTHON)" -B capture_images.py --port "$(PORT)" --count "$(COUNT)"
+
+stream: require-port
+	"$(PYTHON)" -B capture_images.py --port "$(PORT)" --continuous --fps 2
 
 night: require-port
 	"$(PYTHON)" -B capture_night_vision_images.py --port "$(PORT)" --count "$(COUNT)"

@@ -17,6 +17,8 @@ volatile bool captureRequested = false;
 volatile bool transferReady = false;
 volatile bool chunkRequested = false;
 volatile uint32_t requestedOffset = 0;
+volatile uint16_t requestedLength = 16;
+constexpr size_t FAST_CHUNK_SIZE = 244;
 
 void put16(uint8_t *p, uint16_t v) { p[0] = v; p[1] = v >> 8; }
 void put32(uint8_t *p, uint32_t v) {
@@ -35,7 +37,7 @@ void setStatus(uint8_t state, uint16_t width = 0, uint16_t height = 0,
                uint32_t length = 0, uint32_t checksum = 0) {
   uint8_t data[14] = {};
   data[0] = state;
-  data[1] = state == 2 ? 1 : 0; // 1 = RGB565, big-endian bytes
+  data[1] = state == 2 ? 2 : 0; // 2 = RGB565 with large-chunk support
   put16(data + 2, width); put16(data + 4, height);
   put32(data + 6, length); put32(data + 10, checksum);
   statusChar.setValue(data, sizeof(data));
@@ -54,9 +56,16 @@ esp_err_t initCamera() {
   c.fb_location = psramFound() ? CAMERA_FB_IN_PSRAM : CAMERA_FB_IN_DRAM;
   return esp_camera_init(&c);
 }
+#include "automatic_lighting.h"
+
 void setup() {
   Serial.begin(115200);
+  pinMode(IR_ENABLE_PIN, OUTPUT);
+  digitalWrite(IR_ENABLE_PIN, LOW);
+  pwmReady = initPwm();
   cameraStatus = initCamera();
+  cameraReady = cameraStatus == ESP_OK;
+  startAutomaticLighting();
   if (!BLE.begin("CapsuleCamera")) { Serial.println("BLE initialization failed"); return; }
   BLEServer server = BLE.createServer();
   if (!server) { Serial.println("BLE server creation failed"); return; }
@@ -95,13 +104,17 @@ void setup() {
         if (connected) captureRequested = true;
         portEXIT_CRITICAL(&guard);
       }
-    } else if (length == 5 && value[0] == 'R') {
+    } else if (length == 5 && (value[0] == 'R' || value[0] == 'L')) {
       const uint32_t offset = uint32_t(value[1]) | (uint32_t(value[2]) << 8) |
                               (uint32_t(value[3]) << 16) | (uint32_t(value[4]) << 24);
       const uint8_t empty[4] = {255,255,255,255};
       dataChar.setValue(empty, sizeof(empty));
       portENTER_CRITICAL(&guard);
-      if (connected && transferReady) { requestedOffset = offset; chunkRequested = true; }
+      if (connected && transferReady) {
+        requestedOffset = offset;
+        requestedLength = value[0] == 'L' ? FAST_CHUNK_SIZE : 16;
+        chunkRequested = true;
+      }
       portEXIT_CRITICAL(&guard);
     }
   });
@@ -114,20 +127,29 @@ void setup() {
 void loop() {
   bool isConnected, capture, chunk;
   uint32_t offset;
+  uint16_t chunkLength;
   portENTER_CRITICAL(&guard);
   isConnected = connected;
   capture = captureRequested;
   chunk = chunkRequested;
   offset = requestedOffset;
+  chunkLength = requestedLength;
   chunkRequested = false;
   portEXIT_CRITICAL(&guard);
   if (!isConnected) {
     if (frame) { esp_camera_fb_return(frame); frame = nullptr; }
-    delay(5); return;
+    capture = false;
+    chunk = false;
   }
   if (capture) {
     if (frame) { esp_camera_fb_return(frame); frame = nullptr; }
-    if (cameraStatus == ESP_OK) frame = esp_camera_fb_get();
+    // Release the previous transfer frame and update lighting before the next
+    // capture, even when the BLE client stays connected continuously.
+    if (autoMode && int32_t(millis() - nextUpdateAt) >= 0) {
+      updateAutomaticLighting();
+      nextUpdateAt = millis() + AUTO_INTERVAL_MS;
+    }
+    frame = takeFreshFrame();
     if (!frame || !frame->buf || frame->format != PIXFORMAT_RGB565 ||
         frame->len != frame->width * frame->height * 2) {
       if (frame) { esp_camera_fb_return(frame); frame = nullptr; }
@@ -139,11 +161,17 @@ void loop() {
     }
     portENTER_CRITICAL(&guard); captureRequested = false; portEXIT_CRITICAL(&guard);
   } else if (chunk && frame && offset < frame->len) {
-    uint8_t packet[20];
+    uint8_t packet[FAST_CHUNK_SIZE + 4];
     put32(packet, offset);
-    size_t length = min(size_t(16), frame->len - size_t(offset));
+    size_t length = min(size_t(chunkLength), frame->len - size_t(offset));
     memcpy(packet + 4, frame->buf + offset, length);
     dataChar.setValue(packet, length + 4);
+  }
+  // A BLE transfer retains the only camera buffer until disconnect. Resume
+  // feedback when it is released, including when no BLE client is connected.
+  if (!frame && autoMode && int32_t(millis() - nextUpdateAt) >= 0) {
+    updateAutomaticLighting();
+    nextUpdateAt = millis() + AUTO_INTERVAL_MS;
   }
   delay(1);
 }

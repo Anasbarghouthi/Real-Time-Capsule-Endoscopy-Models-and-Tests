@@ -13,7 +13,6 @@ HWCDC cameraUsb;
 #endif
 
 constexpr framesize_t FRAME_SIZE = FRAMESIZE_VGA;  // 640 x 480
-constexpr int NATIVE_JPEG_QUALITY = 4;  // Lower means higher quality on OV3660
 constexpr size_t USB_BLOCK_SIZE = 1024;
 constexpr uint32_t USB_BLOCK_TIMEOUT_MS = 2500;
 
@@ -43,41 +42,21 @@ esp_err_t initCamera() {
   config.ledc_timer = LEDC_TIMER_0;
   config.ledc_channel = LEDC_CHANNEL_0;
 
-  // Probe in the color format supported by both DFR1154 sensor variants.
+  // RGB565 keeps the automatic illumination controller and transmitted image
+  // based on the same high-resolution sensor frames. The computer encodes JPEG.
   const bool hasPsram = psramFound();
+  if (!hasPsram) {
+    return ESP_ERR_NO_MEM;  // Do not silently downgrade to 320 x 240.
+  }
   config.pixel_format = PIXFORMAT_RGB565;
-  config.frame_size = hasPsram ? FRAME_SIZE : FRAMESIZE_QVGA;
+  config.frame_size = FRAME_SIZE;
   config.fb_count = 1;
   config.grab_mode = CAMERA_GRAB_WHEN_EMPTY;
   config.fb_location = hasPsram ? CAMERA_FB_IN_PSRAM : CAMERA_FB_IN_DRAM;
-  esp_err_t status = esp_camera_init(&config);
-  if (status != ESP_OK && config.frame_size != FRAMESIZE_QVGA) {
-    config.frame_size = FRAMESIZE_QVGA;
-    status = esp_camera_init(&config);
-  }
-  if (status != ESP_OK || !hasPsram) {
-    return status;
-  }
-
-  sensor_t *sensor = esp_camera_sensor_get();
-  const camera_sensor_info_t *info = sensor ? esp_camera_sensor_get_info(&sensor->id) : nullptr;
-  if (info == nullptr || !info->support_jpeg) {
-    return ESP_OK;  // The GC2145 sends RGB565 for encoding on the laptop.
-  }
-
-  status = esp_camera_deinit();
-  if (status != ESP_OK) {
-    return status;
-  }
-  config.pixel_format = PIXFORMAT_JPEG;
-  config.jpeg_quality = NATIVE_JPEG_QUALITY;
-  status = esp_camera_init(&config);
-  if (status == ESP_OK) {
-    return status;
-  }
-  config.pixel_format = PIXFORMAT_RGB565;
   return esp_camera_init(&config);
 }
+
+#include "automatic_lighting.h"
 
 bool sendFrameBytes(const uint8_t *data, size_t length) {
   size_t sent = 0;
@@ -109,7 +88,7 @@ bool sendFrameBytes(const uint8_t *data, size_t length) {
 
 void sendPhoto(bool nightVision) {
   if (cameraStatus != ESP_OK) {
-    cameraUsb.printf("CAMERR Camera initialization failed (0x%x).\n", unsigned(cameraStatus));
+    cameraUsb.printf("CAMERR Camera initialization failed (0x%x). Check camera and OPI PSRAM.\n", unsigned(cameraStatus));
     return;
   }
 
@@ -133,6 +112,16 @@ void sendPhoto(bool nightVision) {
   }
 
   const size_t length = frame->len;
+  // The PWM values cannot change while this frame is being captured or sent.
+  // Send metadata before the binary header so it never interrupts image bytes.
+  cameraUsb.printf("CAMDUTY %s %u", (pwmReady && autoMode) ? "automatic" : "unavailable",
+                   (manualIrOn || useTemporaryIr) ? 1u : 0u);
+  if (pwmReady && autoMode) {
+    for (unsigned channel = 0; channel < PCA_CHANNEL_COUNT; ++channel) {
+      cameraUsb.printf(" %u", dutyPercent[channel]);
+    }
+  }
+  cameraUsb.println();
   // The size tells the receiver exactly where the binary frame ends.
   if (frame->buf != nullptr && frame->format == PIXFORMAT_JPEG && length >= 4) {
     cameraUsb.printf("CAMJPEG_BLOCK %u\n", unsigned(length));
@@ -155,7 +144,10 @@ void setup() {
 #endif
   cameraUsb.begin(115200);
   initNightVisionLighting();
+  pwmReady = initPwm();
   cameraStatus = initCamera();
+  cameraReady = cameraStatus == ESP_OK;
+  startAutomaticLighting();
 }
 
 void loop() {
@@ -170,6 +162,10 @@ void loop() {
     stopNightVisionLighting();
     manualIrOn = false;
     cameraUsb.println("CAMIR OFF");
+  }
+  if (autoMode && int32_t(millis() - nextUpdateAt) >= 0) {
+    updateAutomaticLighting();
+    nextUpdateAt = millis() + AUTO_INTERVAL_MS;
   }
   delay(1);
 }

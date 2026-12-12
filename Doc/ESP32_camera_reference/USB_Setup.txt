@@ -16,6 +16,7 @@ DFRobot DFR1154 — send color photos to a Windows laptop
      USB CDC On Boot     Enabled or Disabled
      USB Mode            Hardware CDC and JTAG
      Upload Mode         UART0 / Hardware CDC
+     Flash Mode          QIO 80MHz
      Flash Size          16MB (128Mb)
      PSRAM               OPI PSRAM
      Core Debug Level    None
@@ -40,8 +41,7 @@ DFRobot DFR1154 — send color photos to a Windows laptop
    The script saves timestamped color JPEGs under the configured Data folder:
    Data/images/project_files/ESP32-S3_camera_test/images/
    Start with one photo and open it to check it.
-   The camera sends native JPEG if the sensor supports it. Otherwise
-   it sends RGB565 color pixels and the laptop encodes them as JPEG.
+   The camera sends RGB565 color pixels and the laptop encodes them as JPEG.
    The laptop requests each 1 KB block once it has read the previous one.
    Upload the current sketch before using this transfer mode.
 
@@ -64,14 +64,15 @@ DFRobot DFR1154 — send color photos to a Windows laptop
 
    Manual illumination stays on until you send off or reset the board.
 
-   The sketch targets 640 x 480 (VGA) with OPI PSRAM. It uses 320 x 240
-   (QVGA) if PSRAM is unavailable or initialization at VGA fails. The script
-   prints actual resolution and elapsed time for every saved image.
+   The sketch uses 640 x 480 (VGA) and requires OPI PSRAM. It reports an
+   error if PSRAM or VGA initialization fails instead of switching to QVGA.
+   The script prints the actual resolution and measured capture rate.
    For a higher-resolution comparison, set FRAME_SIZE to FRAMESIZE_XGA (1024 x 768),
    upload again, and check that the receiver reports the requested size.
 
-   This test uses USB only. It leaves GPIO43 and GPIO44 free for the
-   PCA9685. It does not send PWM values or require an LED driver.
+   The PCA9685 illumination controller uses GPIO43 and GPIO44. If connected,
+   its duty values are logged next to the image folder. Camera captures can
+   still run without the PCA9685; in that case duty values are unavailable.
 
 If you get stuck
 ----------------

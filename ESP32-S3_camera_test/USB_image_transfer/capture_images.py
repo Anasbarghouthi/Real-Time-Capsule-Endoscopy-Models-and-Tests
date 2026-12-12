@@ -1,6 +1,7 @@
 """Request color JPEGs from a DFR1154 and save them in the configured Data folder."""
 
 import argparse
+import csv
 from array import array
 from contextlib import contextmanager
 from datetime import datetime
@@ -19,6 +20,7 @@ MAX_FRAME_BYTES = 2_000_000
 MAX_HEADER_BYTES = 160
 USB_BLOCK_SIZE = 1024
 USB_BLOCK_TIMEOUT = 2.0
+TARGET_FPS = 2.0
 
 
 @contextmanager
@@ -33,7 +35,23 @@ def open_camera_port(serial, port_name):
         yield port
 
 
-def read_header(port, deadline):
+def parse_duty(payload):
+    """Parse the PCA9685 duty values reported for this frame."""
+    fields = payload.split()
+    if len(fields) < 2 or fields[0] not in (b"automatic", b"unavailable") or fields[1] not in (b"0", b"1"):
+        raise RuntimeError("The camera sent invalid duty-cycle metadata.")
+    status = fields[0].decode("ascii")
+    values = fields[2:]
+    if status == "automatic":
+        if len(values) != 16 or any(not x.isdigit() or int(x) > 100 for x in values):
+            raise RuntimeError("The camera sent invalid duty-cycle values.")
+        values = [int(x) for x in values]
+    elif values:
+        raise RuntimeError("The camera sent unexpected duty-cycle values.")
+    return status, int(fields[1]), values
+
+
+def read_header(port, deadline, on_duty=None):
     """Read a camera reply, allowing for unrelated startup text on the port."""
     line = bytearray()
     while time.monotonic() < deadline:
@@ -47,6 +65,10 @@ def read_header(port, deadline):
                     message += " This is the older firmware. Reopen and upload the current sketch."
                 raise RuntimeError(message)
             kind, _, payload = header.partition(b" ")
+            if kind == b"CAMDUTY":
+                if on_duty is not None:
+                    on_duty(parse_duty(payload))
+                continue
             if kind in (b"CAMJPEG", b"CAMJPEG_BLOCK"):
                 size = payload
                 if not size.isdigit() or not 4 <= int(size) <= MAX_FRAME_BYTES:
@@ -79,12 +101,12 @@ def rgb565_to_jpeg(frame, dimensions):
     return output.getvalue()
 
 
-def capture_jpeg(port, night_vision=False):
+def capture_jpeg(port, night_vision=False, on_duty=None):
     """Request one photo and return its complete JPEG byte sequence."""
     if port.write(b"N" if night_vision else b"C") != 1:
         raise RuntimeError("Could not send the capture command.")
     deadline = time.monotonic() + CAPTURE_TIMEOUT
-    size, dimensions, block_mode = read_header(port, deadline)
+    size, dimensions, block_mode = read_header(port, deadline, on_duty=on_duty)
     image = bytearray()
     while len(image) < size:
         end = size
@@ -115,25 +137,73 @@ def save_jpeg(image, night_vision=False):
     return path
 
 
+def log_duty(image_file, duty):
+    """Append one row per image next to the configured images directory."""
+    log_file = IMAGE_DIR.parent / "illumination_duty.csv"
+    log_file.parent.mkdir(parents=True, exist_ok=True)
+    status, infrared, values = duty if duty is not None else ("not_reported", "", [])
+    fields = ["received_at", "image", "controller_status", "infrared_on"] + [f"ch{i}_percent" for i in range(16)]
+    with log_file.open("a", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream)
+        if stream.tell() == 0:
+            writer.writerow(fields)
+        writer.writerow([datetime.now().astimezone().isoformat(timespec="milliseconds"),
+                         image_file.name, status, infrared, *values, *([""] * (16 - len(values)))])
+    return log_file
+
+
+def capture_sequence(port, *, count, night_vision, fps):
+    """Capture until count is reached (or indefinitely when count is None)."""
+    from PIL import Image
+
+    completed = 0
+    last_saved = None
+    while count is None or completed < count:
+        started = time.perf_counter()
+        duty = []
+        image = capture_jpeg(port, night_vision=night_vision, on_duty=duty.append)
+        with Image.open(BytesIO(image)) as preview:
+            width, height = preview.size
+        if count is None and (width < 640 or height < 480):
+            raise RuntimeError(
+                f"Camera returned {width} x {height}; continuous capture requires at least "
+                "640 x 480. Check the firmware and PSRAM settings."
+            )
+        path = save_jpeg(image, night_vision=night_vision)
+        log_duty(path, duty[-1] if duty else None)
+        saved = time.perf_counter()
+        rate = f" | {1 / (saved - last_saved):.2f} fps" if last_saved is not None and saved > last_saved else ""
+        print(f"Saved {path} | {width} x {height} | {len(image):,} bytes{rate}", flush=True)
+        completed += 1
+        last_saved = saved
+        if count is None or completed < count:
+            time.sleep(max(0.0, 1 / fps - (time.perf_counter() - started)))
+
+
 def main(*, default_night_vision=False):
     description = "Capture night-vision photos over USB." if default_night_vision else __doc__
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--port", help="Camera serial port, for example COM5 on Windows")
-    parser.add_argument("--count", type=int, default=1, help="Number of photos to take")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--count", type=int, default=None, help="Number of photos to take (default: 1)")
+    mode.add_argument("--continuous", action="store_true", help="Capture until Ctrl+C")
+    parser.add_argument("--fps", type=float, default=TARGET_FPS, help="Maximum capture rate (default: 2 fps)")
     if not default_night_vision:
         parser.add_argument("--night-vision", action="store_true", help="Use the onboard IR LEDs for each photo")
     parser.set_defaults(night_vision=default_night_vision)
     parser.add_argument("--list-ports", action="store_true", help="Show available serial ports")
     args = parser.parse_args()
-    if args.count < 1:
+    if args.count is not None and args.count < 1:
         parser.error("--count must be at least 1")
+    if args.fps <= 0:
+        parser.error("--fps must be greater than zero")
     if not args.list_ports and not args.port:
         parser.error("use --port COM5, or run --list-ports to find the camera")
 
     try:
         import serial
         from serial.tools import list_ports
-        from PIL import Image
+        import PIL
     except ImportError:
         parser.exit(1, "Install dependencies with: python -m pip install -r requirements.txt\n")
 
@@ -147,15 +217,11 @@ def main(*, default_night_vision=False):
 
     try:
         with open_camera_port(serial, args.port) as port:
-            for _ in range(args.count):
-                started = time.perf_counter()
-                image = capture_jpeg(port, night_vision=args.night_vision)
-                path = save_jpeg(image, night_vision=args.night_vision)
-                elapsed = time.perf_counter() - started
-                with Image.open(BytesIO(image)) as preview:
-                    width, height = preview.size
-                print(f"Saved {path.name} | {width} x {height} | {len(image):,} bytes | {elapsed:.2f} s")
-    except (OSError, RuntimeError) as error:
+            if args.continuous:
+                print(f"Continuous capture: target {args.fps:g} fps. Press Ctrl+C to stop.", flush=True)
+            capture_sequence(port, count=None if args.continuous else (args.count or 1),
+                             night_vision=args.night_vision, fps=args.fps)
+    except (OSError, RuntimeError, TimeoutError) as error:
         parser.exit(1, f"Capture failed: {error}\n")
     except KeyboardInterrupt:
         parser.exit(130, f"Capture stopped. Completed images are in {IMAGE_DIR}.\n")
