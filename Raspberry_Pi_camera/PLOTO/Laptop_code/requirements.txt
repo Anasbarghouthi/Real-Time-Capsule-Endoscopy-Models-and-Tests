@@ -1,0 +1,4 @@
+# Install the native Pluto drivers and libiio first. See README.md.
+numpy>=1.23
+Pillow>=9.2
+pyadi-iio>=0.0.17

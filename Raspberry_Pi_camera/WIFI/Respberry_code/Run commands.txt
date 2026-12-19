@@ -1,0 +1,22 @@
+Open a terminal in Respberry_code on Raspberry Pi OS.
+
+One-time camera setup
+sudo apt update
+sudo apt install -y python3-picamera2
+rpicam-hello --list-cameras
+
+Start the laptop receiver first. Replace 192.168.1.50 with the laptop Wi-Fi IPv4
+address. The default port is 5001. You can paste the viewer's Copy Pi command here.
+Compare both fingerprints. Only if they match, enter the eight-digit code shown
+on the laptop and press Enter. The terminal hides your input.
+
+Send five camera photos
+python3 pi_sender.py 192.168.1.50 --count 5
+
+Continuous camera transfer at two frames per second (Ctrl+C to stop)
+python3 pi_sender.py 192.168.1.50 --fps 2 --width 640 --height 480
+
+Send one existing JPEG without the camera
+python3 pi_sender.py 192.168.1.50 --image /home/pi/test.jpg
+
+If you change the port in the viewer, add the same --port value to the Pi command.

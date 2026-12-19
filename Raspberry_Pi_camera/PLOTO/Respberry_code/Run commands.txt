@@ -1,0 +1,9 @@
+Open a terminal in Respberry_code. See README.md for setup and wiring.
+Start the laptop receiver first.
+
+Pi (Bash), after setup, with the attenuated bench connection:
+read -rp "Bench frequency in Hz: " FREQ_HZ
+.venv/bin/python pi_transmitter.py --frequency "$FREQ_HZ" --count 5
+
+Continuous transmission:
+.venv/bin/python pi_transmitter.py --frequency "$FREQ_HZ"

@@ -1,0 +1,18 @@
+Open PowerShell in Laptop_code. Use Python 3.10 or newer with Tkinter.
+
+One-time installation
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+Start the viewer
+ipconfig
+.\.venv\Scripts\python.exe laptop_receiver.py
+
+1. Select the IPv4 address of your Wi-Fi adapter from ipconfig. Use port 5001.
+2. Choose a save folder if desired, then click Start receiver.
+3. If Windows asks, allow Python on your private network only.
+4. Click Copy Pi command for a five-image test. Run it in Respberry_code on the Pi.
+5. Match the fingerprint on both screens before entering the code on the Pi.
+6. Check Images saved and the preview. Stop receiver when finished.
+
+Photos go into a timestamped folder in Laptop_code\received_images by default.

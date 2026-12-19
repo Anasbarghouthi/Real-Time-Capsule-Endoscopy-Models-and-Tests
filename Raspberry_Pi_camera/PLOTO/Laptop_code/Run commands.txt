@@ -1,0 +1,8 @@
+Open PowerShell in Laptop_code. Follow README.md for first-time setup.
+
+Laptop (Windows), offline demonstration with NumPy and Pillow:
+.\.venv\Scripts\python.exe laptop_receiver.py --demo
+
+Laptop (Windows), after setup:
+.\.venv\Scripts\python.exe laptop_receiver.py
+Enter the authorized bench frequency in Hz and click Start RX.
