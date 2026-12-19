@@ -6,6 +6,30 @@ Use the updated programs on both devices. Keep `Laptop_code` in this project
 so it can load the selected model in place. Copy only `Respberry_code` to the Pi.
 Use Python 3.10 or newer.
 
+## Quick start with GNU Make
+
+1. **Laptop** — Open PowerShell in `Laptop_code` and run `make`. The first run
+   creates the viewer environment if needed. Choose the laptop's Wi-Fi IPv4
+   address, click **Start receiver** and wait for the pairing code.
+2. **Pi** — Open a terminal in `Respberry_code`. If Make is missing, install it
+   with `sudo apt install make`. Run `make setup` once if Picamera2 is missing.
+3. Run `make test` on the Pi for five photos or `make` for continuous capture.
+   Enter the laptop address when prompted. Compare the fingerprints, then
+   enter the pairing code if they match. Use Ctrl+C to stop capture.
+
+| Folder | Command | Purpose |
+| --- | --- | --- |
+| Either | `make help` | Show available commands |
+| Laptop | `make ip` | Find the laptop's Wi-Fi IPv4 address |
+| Laptop | `make test-model` | Test the viewer, Wi-Fi protocol and project model locally |
+| Pi | `make check` | Check the camera installation |
+| Pi | `make IP=192.168.1.50 FPS=2` | Start continuous capture using the specified address |
+| Pi | `make image FILE=/home/pi/test.jpg` | Send one existing JPEG |
+
+Replace the sample IP with the laptop's Wi-Fi address. If you changed the
+receiver port, add `PORT=5002` or the chosen port to the Pi command.
+The following sections explain the control loop and manual Python commands.
+
 ## Automatic capture rate
 
 The laptop runs the project's selected YOLO polyp detector on each new JPEG.

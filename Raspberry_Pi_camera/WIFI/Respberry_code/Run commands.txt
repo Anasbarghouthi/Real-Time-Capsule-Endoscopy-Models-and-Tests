@@ -1,9 +1,11 @@
 Open a terminal in Respberry_code on Raspberry Pi OS.
 
-One-time camera setup
-sudo apt update
-sudo apt install -y python3-picamera2
-rpicam-hello --list-cameras
+One-time camera setup (install Make with sudo apt install make if needed)
+make setup
+make check
+
+After setup, run make and enter the laptop's Wi-Fi address when prompted.
+Run make help for all options.
 
 Start the laptop receiver first. Replace 192.168.1.50 with the laptop Wi-Fi IPv4
 address. The default port is 5001. You can paste the viewer's Copy Pi command here.
@@ -11,16 +13,16 @@ Compare both fingerprints. Only if they match, enter the eight-digit code shown
 on the laptop and press Enter. The terminal hides your input.
 
 Send five camera photos
-python3 pi_sender.py 192.168.1.50 --count 5
+make test IP=192.168.1.50
 
 Continuous transfer with a base rate of 2 fps (Ctrl+C to stop)
-python3 pi_sender.py 192.168.1.50 --fps 2 --width 640 --height 480
+make IP=192.168.1.50 FPS=2
 
 The laptop requests up to 10 fps after a polyp detection. The Pi prints the
 new target whenever it changes. The laptop restores the base rate on the first
 frame without a detection at least three seconds after the last detection.
 
 Send one existing JPEG without the camera
-python3 pi_sender.py 192.168.1.50 --image /home/pi/test.jpg
+make image IP=192.168.1.50 FILE=/home/pi/test.jpg
 
-If you change the port in the viewer, add the same --port value to the Pi command.
+If you change the port in the viewer, add the matching value, for example PORT=5002.
