@@ -1,4 +1,6 @@
 Open PowerShell in Laptop_code. Use Python 3.10 or newer with Tkinter.
+Keep this folder inside Raspberry_Pi_camera/WIFI. The receiver starts the
+existing full_project model in its own environment. No web server is needed.
 
 One-time installation
 py -3 -m venv .venv
@@ -9,10 +11,14 @@ ipconfig
 .\.venv\Scripts\python.exe laptop_receiver.py
 
 1. Select the IPv4 address of your Wi-Fi adapter from ipconfig. Use port 5001.
-2. Choose a save folder if desired, then click Start receiver.
+2. Click Start receiver and wait for the model to load and the pairing code to appear.
 3. If Windows asks, allow Python on your private network only.
 4. Click Copy Pi command for a five-image test. Run it in Respberry_code on the Pi.
 5. Match the fingerprint on both screens before entering the code on the Pi.
 6. Check Images saved and the preview. Stop receiver when finished.
+
+The preview shows suspected polyps and the rate command. A detection requests
+10 fps until three seconds pass without another detection. The measured receive
+rate can be lower. Use the updated pi_sender.py for this experiment.
 
 Photos go into a timestamped folder in Laptop_code\received_images by default.

@@ -2,11 +2,40 @@
 
 Connect the Pi and Windows laptop to the same private Wi-Fi network. The Pi
 sends JPEGs directly to the laptop using a paired TLS connection over TCP.
-Keep each device's folder together. Python 3.10 or newer is recommended.
+Use the updated programs on both devices. Keep `Laptop_code` in this project
+so it can load the selected model in place. Copy only `Respberry_code` to the Pi.
+Use Python 3.10 or newer.
+
+## Automatic capture rate
+
+The laptop runs the project's selected YOLO polyp detector on each new JPEG.
+The viewer draws boxes on the preview and shows the highest confidence and
+the rate command for that image. The original file stays unchanged.
+
+| Model output | Command to the Pi |
+| --- | --- |
+| No recent detections | Use the base rate from `--fps`, normally 2 fps |
+| Detection at the app's 25% confidence threshold | Request 10 fps |
+| Another detection | Extend the boost for another three seconds |
+| First unflagged frame at least three seconds after the last detection | Return to the base rate |
+
+The Pi enforces a maximum target of 10 fps and reports any lower sensor
+limit. The measured receive rate also depends on inference, Wi-Fi and storage.
+The laptop sends the command in the encrypted save acknowledgement. Retrying
+an already saved frame cannot prolong a boost. A model failure stops the
+receiver and shows an error. The last saved JPEG remains available.
+
+This research model was trained on conventional endoscopy images labeled for
+polyps. A flagged region is a model prediction and cannot establish cancer.
+See the [project's model description](../../full_project/README.md).
 
 ## 1. Start the laptop first
 
 Open PowerShell in `Laptop_code`. Install the dependencies once and launch the viewer.
+The receiver starts a local worker using the existing `full_project/.venv`
+and the weights selected in `full_project/configs/application_model.json`.
+The worker uses the project's model loader, chooses GPU when available and
+runs at image size 640. The web app can stay closed.
 
 ```powershell
 py -3 -m venv .venv
@@ -18,6 +47,7 @@ ipconfig
 1. Find the **IPv4 Address** under the active Wi-Fi adapter in `ipconfig`.
    Select or type that address in the viewer. Leave the port at **5001**.
 2. Choose where to save the images, then click **Start receiver**.
+   Wait for the model to load and the eight-digit pairing code to appear.
    If prompted by Windows Firewall, allow Python on your private network only.
 3. Keep the viewer open. **Copy Pi command** copies a five-image test
    command with the selected address and port. Paste it into a Pi terminal
@@ -56,10 +86,10 @@ From the Pi, choose one command. Each new sender process asks you to pair.
 Press Ctrl+C to stop the sender, then click **Stop receiver** on the laptop.
 
 ```bash
-# Continuous capture at the defaults of 2 fps, 640 × 480 and JPEG quality 85
+# Continuous capture with a 2 fps base, 640 × 480 and JPEG quality 85
 python3 pi_sender.py 192.168.1.50
 
-# One hundred photographs at a target of 5 fps
+# One hundred photographs with a 5 fps base and automatic boost to 10 fps
 python3 pi_sender.py 192.168.1.50 --fps 5 --width 1280 --height 720 --quality 85 --count 100
 
 # Send one JPEG already on the Pi, without opening the camera
@@ -97,10 +127,19 @@ python3 pi_sender.py 192.168.1.50 --image /home/pi/test.jpg
 
 With the laptop dependencies installed, run the following from `WIFI` in
 PowerShell. This uses a simulated camera and real encrypted loopback sockets.
-The optional viewer check uses a hidden Tk window.
+The optional viewer check uses a hidden Tk window. The model test needs
+the existing checkpoint and two images in the shared polyp_v3 test split.
+
+With the selected checkpoint on the laptop GPU, the negative sample kept
+the base rate and the polyp sample triggered a boost at 93.32% confidence.
+A solid orange 320 × 240 JPEG also triggered a boost at 52.45% confidence.
+This false positive shows why an increased capture rate alone cannot identify
+a lesion. The test prints the orange result separately. These examples check
+the control logic and do not estimate model accuracy.
 
 ```powershell
 $env:TEST_WIFI_UI = "1"
+$env:TEST_WIFI_MODEL = "1"
 .\Laptop_code\.venv\Scripts\python.exe -m unittest -v test_wifi
 ```
 

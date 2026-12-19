@@ -11,14 +11,41 @@ import time
 from collections import deque
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import NamedTuple
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
-from PIL import Image
+from PIL import Image, ImageDraw
+
+if __package__:
+    from .detector import Detector
+else:
+    from detector import Detector
 
 HEADER = struct.Struct("!16sQI")
 MAX_BYTES = 16 * 1024 * 1024
+BOOST_SECONDS = 3.0
+
+
+class Frame(NamedTuple):
+    preview: Image.Image
+    count: int
+    timestamp: float
+    fps: float
+    size: int
+    name: str
+    confidence: float | None
+    boost: bool
+
+
+def mark_boxes(preview, detections):
+    draw = ImageDraw.Draw(preview)
+    for detection in detections:
+        box = detection["box"]
+        x, y = box["x"] * preview.width, box["y"] * preview.height
+        draw.rectangle((x, y, x + box["width"] * preview.width,
+                        y + box["height"] * preview.height), outline="#ffb452", width=3)
 
 
 def session_certificate():
@@ -76,12 +103,18 @@ def save_jpeg(path, jpeg):
 
 
 class Receiver(threading.Thread):
-    def __init__(self, address, directory):
+    def __init__(self, address, directory, detector=None):
         super().__init__(daemon=True)
+        self.detector = Detector() if detector is None else detector
+        self.ready = threading.Event()
+        self.model_name = ""
+        self.error = None
+        self.boost_run = None
+        self.boost_until = 0.0
         self.context, self.fingerprint = session_certificate()
         self.code = f"{secrets.randbelow(100_000_000):08d}"
         self.folder = Path(directory) / datetime.now().strftime("wifi_%Y%m%d_%H%M%S_%f")
-        self.status = "Waiting for Pi"
+        self.status = "Loading polyp detector…"
         self.saved = 0
         self.latest = None
         self.stopping = threading.Event()
@@ -89,7 +122,6 @@ class Receiver(threading.Thread):
         self.listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         try:
             self.listener.bind(address)
-            self.listener.listen(2)
             self.listener.settimeout(0.25)
             self.address = self.listener.getsockname()
             self.folder.mkdir(parents=True)
@@ -99,6 +131,7 @@ class Receiver(threading.Thread):
 
     def stop(self):
         self.stopping.set()
+        self.detector.cancel()
         conn = self.active
         if conn is not None:
             try:
@@ -129,15 +162,39 @@ class Receiver(threading.Thread):
                 conn.sendall(b"-")
                 raise ValueError(f"Save failed. {exc}") from exc
             if preview is not None:
+                try:
+                    detections = self.detector(path)
+                    mark_boxes(preview, detections)
+                except Exception as exc:
+                    if not self.stopping.is_set():
+                        try:
+                            conn.sendall(b"E")
+                        except OSError:
+                            pass
+                    raise RuntimeError(f"JPEG saved, inference failed. {exc}") from exc
+                now = time.monotonic()
+                if detections:
+                    self.boost_run = run
+                    self.boost_until = now + BOOST_SECONDS
+                boost = run == self.boost_run and now < self.boost_until
                 self.saved += 1
-                times.append(time.monotonic())
+                times.append(now)
                 fps = (len(times) - 1) / max(0.000001, times[-1] - times[0])
-                # The GUI only needs the latest preview. Every original goes to disk.
-                self.latest = (preview, self.saved, times[-1], fps, size, path.name)
-            conn.sendall(b"+")
+                confidence = detections[0]["confidence"] if detections else None
+                self.latest = Frame(preview, self.saved, now, fps, size, path.name, confidence, boost)
+            # A lost acknowledgement may cause a retry. Avoid a second inference
+            # or extending the hold time for an already saved frame.
+            boost = run == self.boost_run and time.monotonic() < self.boost_until
+            conn.sendall(b"B" if boost else b"+")
 
     def run(self):
-        with self.listener:
+        try:
+            self.model_name = self.detector.start()
+            if self.stopping.is_set():
+                return
+            self.listener.listen(2)
+            self.status = "Waiting for Pi"
+            self.ready.set()
             while not self.stopping.is_set():
                 try:
                     raw, (ip, _) = self.listener.accept()
@@ -158,4 +215,10 @@ class Receiver(threading.Thread):
                     self.status = f"{exc} • Waiting for Pi"
                 finally:
                     self.active = None
-        self.status = "Stopped"
+        except Exception as exc:
+            if not self.stopping.is_set():
+                self.error = str(exc)
+        finally:
+            self.listener.close()
+            self.detector.close()
+            self.status = "Detector unavailable" if self.error else "Stopped"

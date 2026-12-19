@@ -91,6 +91,10 @@ class Viewer:
 
         left = tk.Frame(root, bg=NAVY)
         left.pack(fill="both", expand=True)
+        self.model = label(left, "Polyp detector  /  Research prototype", 10, MUTED)
+        self.model.pack(fill="x")
+        self.verdict = label(left, "Start the receiver to load the model", 13, bold=True)
+        self.verdict.pack(fill="x", pady=(3, 10))
         stats = tk.Frame(left, bg=PANEL)
         stats.pack(side="bottom", fill="x", pady=(12, 0))
         self.values = []
@@ -138,16 +142,16 @@ class Viewer:
             return
         self.last = None
         self.draw()
+        self.model.config(text="Loading the project’s polyp detector…")
+        self.verdict.config(text="Wait for the pairing code before starting the Pi", fg=MUTED)
         self.filename.config(text="Preview  /  Waiting for the first JPEG")
         for value in self.values:
             value.config(text="—")
         self.values[0].config(text="0")
         for control in (self.host, self.port, self.choose):
             control.config(state="disabled")
-        self.copy.config(state="normal", text="Copy Pi command")
+        self.copy.config(state="disabled", text="Copy Pi command")
         self.toggle.config(text="Stop receiver", bg="#ffc79b")
-        self.fingerprint.config(text=self.server.fingerprint)
-        self.code.config(text=self.server.code)
         self.destination.config(text=str(self.server.folder))
         self.server.start()
 
@@ -167,13 +171,23 @@ class Viewer:
         server = self.server
         if server:
             self.status.config(text=server.status, fg=MINT)
+            if server.ready.is_set() and self.code.cget("text") == "—":
+                self.fingerprint.config(text=server.fingerprint)
+                self.code.config(text=server.code)
+                self.copy.config(state="normal")
+                self.model.config(text=f"{server.model_name}  /  Research prototype  /  Threshold 25%")
+                self.verdict.config(text="Waiting for the first image")
             latest = server.latest
             if latest is not None and latest is not self.last:
                 self.last = latest
-                _, count, _, _, size, name = latest
-                self.values[0].config(text=str(count))
-                self.values[2].config(text=f"{size / 1024:.1f} KiB")
-                self.filename.config(text=f"Saved  /  {name}")
+                self.values[0].config(text=str(latest.count))
+                self.values[2].config(text=f"{latest.size / 1024:.1f} KiB")
+                self.filename.config(text=f"Saved  /  {latest.name}")
+                result = ("No polyp flagged" if latest.confidence is None
+                          else f"Suspected polyp  {latest.confidence:.1f}%")
+                command = "Boost to 10 fps" if latest.boost else "Base rate"
+                self.verdict.config(text=f"{result}    /    {command}",
+                                    fg="#ffb452" if latest.boost else MINT)
                 self.draw()
             if not server.is_alive():
                 self.server = None
@@ -183,9 +197,15 @@ class Viewer:
                 self.toggle.config(state="normal", text="Start receiver", bg=MINT)
                 for control in (self.host, self.port, self.choose):
                     control.config(state="normal")
+                if server.error and not self.closing:
+                    self.model.config(text="Detector unavailable")
+                    self.verdict.config(text="Receiver stopped", fg="#ffb452")
+                    messagebox.showerror("Wi-Fi detector", server.error)
+                else:
+                    self.verdict.config(text="Receiver stopped", fg=MUTED)
         if self.last:
-            age = time.monotonic() - self.last[2]
-            self.values[1].config(text=f"{self.last[3]:.1f}" if self.server and age < 3 else "—")
+            age = time.monotonic() - self.last.timestamp
+            self.values[1].config(text=f"{self.last.fps:.1f}" if self.server and age < 3 else "—")
             self.values[3].config(text=f"{age:.1f} s ago")
         if self.closing and self.server is None:
             self.root.destroy()

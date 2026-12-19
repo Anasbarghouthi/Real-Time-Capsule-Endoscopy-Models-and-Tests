@@ -13,6 +13,8 @@ from PIL import Image
 from Laptop_code.receiver import Receiver
 from Respberry_code import pi_sender
 
+DETECTION = {"confidence": 84.0, "box": {"x": 0.2, "y": 0.2, "width": 0.3, "height": 0.3}}
+
 
 def jpeg(color="orange"):
     stream = io.BytesIO()
@@ -24,9 +26,12 @@ class LinkTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.server = Receiver(("127.0.0.1", 0), tmp.name)
+        self.detector = MagicMock(return_value=[])
+        self.detector.start.return_value = "Test detector"
+        self.server = Receiver(("127.0.0.1", 0), tmp.name, self.detector)
         self.server.start()
         self.addCleanup(self.shutdown)
+        self.assertTrue(self.server.ready.wait(3))
         self.sender = pi_sender.Sender(*self.server.address)
         self.addCleanup(self.sender.close)
         prompt = patch.object(pi_sender, "getpass", return_value=self.server.code)
@@ -49,6 +54,54 @@ class LinkTest(unittest.TestCase):
                          [first, second])
         self.assertEqual(self.server.latest[0].size, (320, 240))
         self.ask.assert_called_once()
+        self.assertEqual(self.detector.call_count, 2)
+
+    def test_detection_hold_retry_and_expiry(self):
+        self.detector.side_effect = [[DETECTION], [], [DETECTION], [], []]
+        with patch("Laptop_code.receiver.time") as clock:
+            for i, t, boost in [(1, 0, True), (1, 1, True), (2, 2, True),
+                                (3, 2.5, True), (4, 4, True), (5, 5.5, False)]:
+                clock.monotonic.return_value = t
+                self.sender.send(i, jpeg())
+                self.assertEqual(self.sender.boost, boost)
+                self.assertEqual(self.server.latest.boost, boost)
+        self.assertEqual(self.detector.call_count, 5)
+        self.assertEqual(self.server.saved, 5)
+
+    def test_inference_failure(self):
+        self.detector.side_effect = RuntimeError("worker failed")
+        with self.assertRaisesRegex(ValueError, "inference failed"):
+            self.sender.send(1, jpeg())
+        self.server.join(3)
+        self.assertIn("worker failed", self.server.error)
+        self.assertEqual(next(self.server.folder.glob("*.jpg")).read_bytes(), jpeg())
+
+    def test_rate_cap(self):
+        with patch.object(sys, "argv", ["pi_sender.py", "127.0.0.1", "--fps", "11"]), \
+                patch.object(sys, "stderr", io.StringIO()), self.assertRaises(SystemExit):
+            pi_sender.main()
+
+    def test_camera_changes_rate_without_restarting(self):
+        host, port = self.server.address
+        module = MagicMock()
+        camera = module.Picamera2.return_value
+        camera.camera_controls = {"FrameDurationLimits": (1000, 1000000)}
+        request = camera.captured_request.return_value.__enter__.return_value
+        request.get_metadata.side_effect = [{"SensorTimestamp": ms * 1000000}
+                                            for ms in [0, 500, 600, 700, 1100]]
+        request.save.side_effect = lambda stream, buf, format: buf.write(jpeg())
+        self.detector.side_effect = [[], [DETECTION], [], []]
+        args = ["pi_sender.py", host, "--port", str(port), "--count", "4"]
+        with patch.dict(sys.modules, picamera2=module), patch.object(sys, "argv", args), \
+                patch.object(pi_sender.time, "sleep"), patch("Laptop_code.receiver.BOOST_SECONDS", 3), \
+                patch("Laptop_code.receiver.time") as clock:
+            clock.monotonic.side_effect = [0, 0, 1, 1, 4.5, 4.5, 5, 5]
+            pi_sender.main()
+        camera.start.assert_called_once()
+        camera.close.assert_called_once()
+        self.assertEqual(request.get_metadata.call_count, 5)
+        self.assertEqual([c.args[0]["FrameDurationLimits"] for c in camera.set_controls.call_args_list],
+                         [(500000, 500000), (100000, 100000), (500000, 500000)])
 
     def test_wrong_code(self):
         self.ask.return_value = "00000000" if self.server.code != "00000000" else "11111111"
@@ -109,12 +162,52 @@ class LinkTest(unittest.TestCase):
         self.addCleanup(root.destroy)
         app = Viewer(root)
         app.server = self.server
+        self.detector.return_value = [DETECTION]
         self.sender.send(1, jpeg())
         app.poll()
         root.update_idletasks()
         self.assertEqual(app.values[0].cget("text"), "1")
         self.assertTrue(app.photo)
         self.assertIn("000001.jpg", app.filename.cget("text"))
+        self.assertIn("84.0%", app.verdict.cget("text"))
+        self.assertIn("10 fps", app.verdict.cget("text"))
+
+
+@unittest.skipUnless(os.getenv("TEST_WIFI_MODEL"), "Requires full_project and the shared test dataset")
+class ProjectModelTest(unittest.TestCase):
+    def test_real_model_over_wifi_protocol(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+        from project_data_paths import image_path
+
+        samples = image_path("full_project/datasets/polyp_v3/images/test")
+        sample = samples / "base_test_262e3e7c-0463-4af6-b02a-a4ceb8387148.jpg"
+        negative = samples / "negative_00004_0f6bd435-df6c-4f22-9ad1-b2424e1ab3d6.jpg"
+        with tempfile.TemporaryDirectory() as tmp:
+            server = Receiver(("127.0.0.1", 0), tmp)
+            server.start()
+            sender = pi_sender.Sender(*server.address)
+            try:
+                server.ready.wait(120)
+                self.assertTrue(server.ready.is_set(), server.error)
+                with patch.object(pi_sender, "getpass", return_value=server.code):
+                    sender.send(1, negative.read_bytes())
+                    self.assertFalse(sender.boost)
+                    sender.send(2, sample.read_bytes())
+                    self.assertTrue(sender.boost)
+                    self.assertGreaterEqual(server.latest.confidence, 25)
+                    print(server.model_name, server.latest.confidence)
+                    self.assertEqual((server.folder / server.latest.name).read_bytes(), sample.read_bytes())
+                    import time
+                    time.sleep(3.1)
+                    sender.send(3, negative.read_bytes())
+                    self.assertFalse(sender.boost)
+                    sender.send(4, jpeg())
+                    print("Orange control, detector confidence:", server.latest.confidence)
+            finally:
+                sender.close()
+                server.stop()
+                server.join(5)
+                self.assertFalse(server.is_alive())
 
 
 if __name__ == "__main__":

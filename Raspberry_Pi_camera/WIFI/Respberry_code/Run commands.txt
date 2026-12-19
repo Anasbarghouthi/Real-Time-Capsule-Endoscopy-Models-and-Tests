@@ -13,8 +13,12 @@ on the laptop and press Enter. The terminal hides your input.
 Send five camera photos
 python3 pi_sender.py 192.168.1.50 --count 5
 
-Continuous camera transfer at two frames per second (Ctrl+C to stop)
+Continuous transfer with a base rate of 2 fps (Ctrl+C to stop)
 python3 pi_sender.py 192.168.1.50 --fps 2 --width 640 --height 480
+
+The laptop requests up to 10 fps after a polyp detection. The Pi prints the
+new target whenever it changes. The laptop restores the base rate on the first
+frame without a detection at least three seconds after the last detection.
 
 Send one existing JPEG without the camera
 python3 pi_sender.py 192.168.1.50 --image /home/pi/test.jpg

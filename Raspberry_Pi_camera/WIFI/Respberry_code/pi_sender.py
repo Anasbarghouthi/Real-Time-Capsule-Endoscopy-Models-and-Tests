@@ -16,6 +16,7 @@ from pathlib import Path
 
 HEADER = struct.Struct("!16sQI")  # run ID, frame number, JPEG byte count
 MAX_BYTES = 16 * 1024 * 1024
+MAX_FPS = 10
 
 
 class Sender:
@@ -23,6 +24,7 @@ class Sender:
         self.address = (host, port)
         self.run_id = secrets.token_bytes(16)
         self.pin = self.code = self.conn = None
+        self.boost = False
 
     def close(self):
         if self.conn is not None:
@@ -70,8 +72,11 @@ class Sender:
                 reply = self.conn.recv(1)
                 if not reply:
                     raise ConnectionError("No save confirmation")
-                if reply != b"+":
+                if reply == b"E":
+                    raise ValueError("Laptop saved the JPEG but inference failed. Check the viewer.")
+                if reply not in (b"+", b"B"):
                     raise ValueError("Laptop rejected the image. Check the receiver window.")
+                self.boost = reply == b"B"
                 print(f"Saved on laptop  |  Frame {number:06d}  |  {len(jpeg):,} bytes", flush=True)
                 return
             except OSError as exc:
@@ -82,7 +87,7 @@ class Sender:
                 time.sleep(attempt + 1)
 
 
-def camera_frames(args):
+def camera_frames(args, sender):
     try:
         from picamera2 import Picamera2
     except ImportError as exc:
@@ -92,21 +97,35 @@ def camera_frames(args):
         camera.configure(camera.create_video_configuration(
             main={"size": (args.width, args.height), "format": "RGB888"}, buffer_count=6))
         minimum, maximum = camera.camera_controls["FrameDurationLimits"][:2]
-        period = 1_000_000 / args.fps
-        stride = max(1, math.ceil(period / maximum))
-        duration = round(period / stride)
-        if duration < minimum:
-            raise ValueError("Requested rate is too high for this camera resolution.")
-        camera.set_controls({"FrameDurationLimits": (duration, duration)})
         camera.options["quality"] = args.quality
-        camera.start()
-        time.sleep(2)
-        frame_ns = duration * 1000
-        previous = None
-        frame = due = 0
+        boost_fps = min(MAX_FPS, 1_000_000 / minimum)
+        if args.fps > boost_fps:
+            raise ValueError(f"Choose a base rate at or below {boost_fps:g} fps for this camera.")
+        if boost_fps < MAX_FPS:
+            print(f"Sensor limits the boost to {boost_fps:g} fps at this resolution.")
+        current = None
+        last_sent = None
         while True:
+            target = boost_fps if sender.boost else args.fps
+            if current != target:
+                period = 1_000_000 / target
+                stride = max(1, math.ceil(period / maximum))
+                duration = round(period / stride)
+                camera.set_controls({"FrameDurationLimits": (duration, duration)})
+                if current is None:
+                    camera.start()
+                    time.sleep(2)
+                print(f"Camera target {target:g} fps", flush=True)
+                current = target
+                frame_ns = duration * 1000
+                previous = None
+                frame = due = 0
             with camera.captured_request() as request:
                 stamp = request.get_metadata()["SensorTimestamp"]
+                # New sensor controls can take a few frames to take effect.
+                if previous is None and last_sent is not None:
+                    if stamp - last_sent < frame_ns * stride - 1_000_000:
+                        continue
                 # Count sensor frames, including gaps while waiting for the laptop.
                 if previous is not None:
                     frame += max(1, round((stamp - previous) / frame_ns))
@@ -122,6 +141,7 @@ def camera_frames(args):
                 due += stride
                 buf = io.BytesIO()
                 request.save("main", buf, format="JPEG")
+                last_sent = stamp
             yield buf.getvalue()
 
 
@@ -129,15 +149,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("host", help="Laptop Wi-Fi IPv4 address from the receiver")
     parser.add_argument("--port", type=int, default=5001)
-    parser.add_argument("--fps", type=float, default=2, help="Target camera rate (default 2)")
+    parser.add_argument("--fps", type=float, default=2, help="Base rate (default 2, detection boost up to 10)")
     parser.add_argument("--width", type=int, default=640)
     parser.add_argument("--height", type=int, default=480)
     parser.add_argument("--quality", type=int, default=85, help="JPEG quality, 1 to 95")
     parser.add_argument("--count", type=int, default=0, help="Camera frames to send, 0 for continuous")
     parser.add_argument("--image", type=Path, help="Send a single existing JPEG instead of using the camera")
     args = parser.parse_args()
-    if not (1 <= args.port <= 65535 and 0 < args.fps <= 120 and args.count >= 0):
-        parser.error("Check port, fps (0 < fps <= 120) and count (>= 0)")
+    if not (1 <= args.port <= 65535 and 0 < args.fps <= MAX_FPS and args.count >= 0):
+        parser.error("Check port, fps (0 < fps <= 10) and count (>= 0)")
     if min(args.width, args.height) < 1 or args.width * args.height > 20_000_000 or not 1 <= args.quality <= 95:
         parser.error("Use positive dimensions up to 20 MP and quality 1 to 95")
     if args.image and (not args.image.is_file() or not 0 < args.image.stat().st_size <= MAX_BYTES):
@@ -149,7 +169,7 @@ def main():
             sender.send(1, args.image.read_bytes())
             return
         print(f"Paired. Target {args.fps:g} fps. Press Ctrl+C to stop.")
-        with closing(camera_frames(args)) as frames:
+        with closing(camera_frames(args, sender)) as frames:
             for number, jpeg in enumerate(frames, 1):
                 sender.send(number, jpeg)
                 if number == args.count:

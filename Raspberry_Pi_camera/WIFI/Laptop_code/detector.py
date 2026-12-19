@@ -1,0 +1,93 @@
+"""Use the project model's Python environment over private local pipes."""
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+
+class Detector:
+    def __init__(self):
+        self.process = None
+
+    def start(self):
+        here = Path(__file__).resolve()
+        project = here.parents[3] / "full_project"
+        if not (project / "configs" / "application_model.json").is_file():
+            raise FileNotFoundError("Run Laptop_code inside Raspberry_Pi_camera/WIFI in the project.")
+        python = project / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        if not python.is_file():
+            raise FileNotFoundError(f"Model environment missing. Check {python}")
+        self.process = subprocess.Popen(
+            [str(python), "-B", "-u", str(here), "--worker"], cwd=here.parent,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8",
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        return self._read()["ready"]
+
+    def _read(self):
+        line = self.process.stdout.readline()
+        if not line:
+            raise RuntimeError("Model stopped unexpectedly. Check the laptop console.")
+        result = json.loads(line)
+        if "error" in result:
+            raise RuntimeError(result["error"])
+        return result
+
+    def __call__(self, path):
+        self.process.stdin.write(json.dumps(str(path.resolve())) + "\n")
+        self.process.stdin.flush()
+        return self._read()["detections"]
+
+    def cancel(self):
+        if self.process and self.process.poll() is None:
+            self.process.terminate()
+
+    def close(self):
+        if self.process:
+            self.cancel()
+            self.process.wait()
+            self.process.stdin.close()
+            self.process.stdout.close()
+
+
+def worker():
+    # Keep library messages out of the JSON reply stream.
+    output = sys.stdout
+    sys.stdout = sys.stderr
+
+    def reply(**fields):
+        print(json.dumps(fields), file=output, flush=True)
+
+    try:
+        here = Path(__file__).resolve()
+        sys.path.insert(0, str(here.parents[3] / "full_project"))
+        config = here.parent / ".yolo"
+        config.mkdir(exist_ok=True)
+        os.environ["YOLO_CONFIG_DIR"] = str(config)
+        os.environ["YOLO_AUTOINSTALL"] = "false"
+        from model_web_app import find_latest_best_pt, format_prediction, load_model
+        from PIL import Image
+        import torch
+
+        weights = find_latest_best_pt()
+        model = load_model(weights)
+        device = "0" if torch.cuda.is_available() else "cpu"
+
+        def predict(image):
+            return model.predict(source=image, imgsz=640, conf=0.25, device=device,
+                                 save=False, verbose=False)[0]
+
+        predict(Image.new("RGB", (640, 480)))
+        reply(ready=f"{weights.parents[1].name} • {'GPU' if device == '0' else 'CPU'}")
+        for line in sys.stdin:
+            with Image.open(json.loads(line), formats=["JPEG"]) as image:
+                result = predict(image.convert("RGB"))
+            reply(detections=format_prediction(result, model.names)["detections"])
+    except Exception as exc:
+        reply(error=f"{type(exc).__name__} — {exc}")
+
+
+if __name__ == "__main__" and sys.argv[1:] == ["--worker"]:
+    worker()
