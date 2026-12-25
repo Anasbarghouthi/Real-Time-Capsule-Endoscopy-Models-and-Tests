@@ -1,0 +1,10 @@
+Use Raspberry Pi OS. Keep the shared folder and experiment folders together.
+Run these commands in Ras_PC/Respberry_code after enabling I2C.
+make setup
+make check
+make identify
+Start make in the matching Laptop_code before each session. Check the fingerprint and enter the code. Replace the IP below.
+make demo IP=192.168.1.50
+make test MAX=15 IP=192.168.1.50
+make run MAX=15 SAVE=1 IP=192.168.1.50
+Stop with Ctrl+C. Run make off if needed. See ../../README.md for wiring and channel mapping.

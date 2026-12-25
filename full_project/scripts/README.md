@@ -1,16 +1,28 @@
-# Active scripts
+# Model scripts
 
-| File | What it does | Inputs | Outputs |
-|---|---|---|---|
-| `check_training_readiness.py` | Revalidates image hashes, YOLO labels, image/label pairing, split isolation, CUDA and installed packages | `datasets/polyp_v3/` and current Python environment | `datasets/polyp_v3/reports/readiness.json`; never trains |
-| `test_preparation.py` | Tests invalid-label rejection and explicit application checkpoint selection | Preparation functions and app configuration | Terminal unit-test result; never trains |
-| `prepare_training_dataset.py` | Rebuilds an audited dataset version from the archived combined source | By default `../../old_data_trash/combined_cancer_detection_dataset_with_negatives/` | A new `datasets/<version>/`; refuses to overwrite and never trains |
-| `train_yolo_model.py` | Checks the dataset and fine-tunes YOLO26s with early stopping | Active `data.yaml`, pretrained `yolo26s.pt`, GPU | `runs/training/polyp_yolo26s_v1/` including `best.pt`, `last.pt`, CSV, plots and settings; can also test after training |
-| `test_yolo_model.py` | Evaluates box metrics and image-level positive/negative behavior | New `best.pt` and active test split | `runs/yolo_eval/polyp_yolo26s_v1_test/` with plots, JSON and Markdown summary |
+| Script | Purpose |
+| --- | --- |
+| `check_training_readiness.py` | Check dataset integrity and the training environment |
+| `prepare_training_dataset.py` | Legacy V3 builder. Requires a separately supplied combined dataset via `--source` and a fresh `--output` |
+| `test_preparation.py` | Run preparation and model-selection checks |
+| `train_yolo_model.py` | Check the data and train a YOLO detector |
+| `test_yolo_model.py` | Evaluate a trained detector |
 
-Historical data-building and demo scripts are preserved in
-`../../old_data_trash/historical_scripts/`.
+Default dataset and new output locations are in the shared `Data` folder;
+see the [project map](../README.md). The scripts accept options for custom
+paths. Use `--help` with a script to see its options.
 
-The project-level `../run_all.ps1` runs the checks, training, held-out test,
-checkpoint selection and web application in order. Each new invocation uses a
-timestamped run directory and preserves earlier results.
+From PowerShell in `full_project`:
+
+```powershell
+# Check the dataset without training
+& .\.venv\Scripts\python.exe scripts\train_yolo_model.py --check-only
+
+# Train a new model and evaluate the test split afterwards
+& .\.venv\Scripts\python.exe scripts\train_yolo_model.py --test-after
+
+# Evaluate a trained model
+& .\.venv\Scripts\python.exe scripts\test_yolo_model.py
+```
+
+`../run_all.ps1` runs the checks, training, evaluation and application in order.

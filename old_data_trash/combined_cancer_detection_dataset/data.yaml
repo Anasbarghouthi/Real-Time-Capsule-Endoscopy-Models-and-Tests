@@ -1,6 +1,0 @@
-path: "C:/Users/TUF/Desktop/Ai model for capsule endoscopy for detection cancer/combined_cancer_detection_dataset"
-train: images/train
-val: images/val
-test: images/test
-names:
-  0: polyp

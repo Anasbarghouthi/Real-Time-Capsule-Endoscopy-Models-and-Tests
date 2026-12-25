@@ -1,0 +1,60 @@
+{
+  "run_id": "polyp_yolo26s_v2_fine_tune_20261220_054645_888555",
+  "dataset": {
+    "dataset": "polyp_v4",
+    "input_images": 6873,
+    "base_images": 6434,
+    "added_images": 439,
+    "splits": {
+      "train": 4829,
+      "val": 1023,
+      "test": 1021
+    },
+    "added_splits": {
+      "train": 322,
+      "val": 57,
+      "test": 60
+    },
+    "added_sessions": {
+      "train": 25,
+      "val": 6,
+      "test": 6
+    },
+    "positive_images": 4981,
+    "negative_images": 1892,
+    "sources": {
+      "base_segmented_images": 1000,
+      "Kvasir": 1500,
+      "PolypDB": 3934,
+      "Kvasir-Capsule": 439
+    },
+    "patient_independence": false,
+    "manifest_sha256": "21f1a2aa42a5bd5f94957719795b1c2d8bc95cd4e8524df80b5377bd658c4bdf"
+  },
+  "command": [
+    "C:\\Users\\TUF\\Desktop\\5_1\\Graduait Project\\Ai model for capsule endoscopy for detection cancer\\full_project\\.venv\\Scripts\\python.exe",
+    "-B",
+    "C:\\Users\\TUF\\Desktop\\5_1\\Graduait Project\\Ai model for capsule endoscopy for detection cancer\\full_project\\scripts\\train_yolo_model.py",
+    "--data",
+    "C:\\Users\\TUF\\Desktop\\5_1\\Graduait Project\\Data\\images\\project_files\\full_project\\datasets\\polyp_v4\\data.yaml",
+    "--model",
+    "C:\\Users\\TUF\\Desktop\\5_1\\Graduait Project\\Ai model for capsule endoscopy for detection cancer\\full_project\\runs\\training\\polyp_yolo26s_v1\\weights\\best.pt",
+    "--project",
+    "C:\\Users\\TUF\\Desktop\\5_1\\Graduait Project\\Data\\images\\project_files\\full_project\\runs\\training",
+    "--name",
+    "polyp_yolo26s_v2_fine_tune_20261220_054645_888555",
+    "--imgsz",
+    "640",
+    "--batch",
+    "8",
+    "--seed",
+    "42",
+    "--device",
+    "0",
+    "--epochs",
+    "40",
+    "--patience",
+    "10"
+  ],
+  "initial_sha256": "398a0f692dabf9a52b7265a3c029d61b6ae359bea7af7ea0b03a6d79b4595ee0"
+}

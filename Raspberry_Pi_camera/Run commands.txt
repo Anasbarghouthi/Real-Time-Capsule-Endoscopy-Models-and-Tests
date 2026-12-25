@@ -1,0 +1,14 @@
+Open a terminal in Raspberry_Pi_camera on the Raspberry Pi.
+
+Set up the camera
+sudo apt update
+sudo apt install -y python3-picamera2
+rpicam-hello --list-cameras
+
+Capture five images at 2 frames per second
+python3 capture_images.py --fps 2 --count 5 --output images
+
+Capture continuously at 2 frames per second (Ctrl+C to stop)
+python3 capture_images.py --fps 2 --output images
+
+Each run saves JPEG files and timing.csv in a new timestamped folder under images/.

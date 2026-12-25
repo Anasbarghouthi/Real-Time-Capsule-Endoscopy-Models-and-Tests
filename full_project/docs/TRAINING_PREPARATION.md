@@ -5,22 +5,17 @@ polyp detector. The selected run uses pretrained YOLO26s weights, 100 maximum
 epochs, 640-pixel images, batch size 8, seed 42, early stopping patience 20, and
 the RTX 3060 GPU. This does not change the medical limitations below.
 
-## Preserved previous work
+## Model selection
 
-`../old_data_trash/old model/runs/` contains both previous training runs and evaluations. The move was
-verified against SHA-256 checksums in `../old_data_trash/old model/checksums.json`. The application,
-UI, original scripts and documentation were copied into that archive before edits.
-Existing modified reports were preserved, not replaced with Git versions.
-
-The root application now reads `configs/application_model.json`, pinned to the
-archived negative-trained model. An explicit `--weights` argument still overrides
-the configuration. The interface and `/predict` response format have not changed.
-Starting the application requires an environment with Ultralytics; full inference
-was not verified in the available CPU-only environment.
+This document records V1 preparation. The web app reads `configs/application_model.json`.
+Run `make test-model` from `full_project` to check V1 inference.
+See the [V2 workflow](../V2/README.md) for the separate Wi-Fi model.
 
 ## Prepared local data
 
-`datasets/polyp_v3/` is the active materialized dataset. Original data folders are intact.
+The prepared V1 dataset remains in `Data/images/project_files/full_project/datasets/polyp_v3/`.
+The old combined source folder was removed. Rebuilding V3 from scratch requires
+a separate copy of that source. Existing V3 and V4 data can be used directly.
 
 Measured result: 6,434 accepted images, including 4,934 positive and 1,500
 negative images. The provisional grouped split contains 4,507 training, 966
@@ -88,11 +83,12 @@ Run from the project root:
 & ./.venv/Scripts/python.exe scripts/test_preparation.py
 ```
 
-To reproduce the preparation, supply a NEW output folder; existing versions
-are never overwritten:
+To reproduce the original V3 preparation from a restored combined source,
+supply its location and choose an unused output folder. This example assumes
+you restored the original source to `D:\combined_source`.
 
 ```powershell
-& ./.venv/Scripts/python.exe scripts/prepare_training_dataset.py --output datasets/polyp_v4
+& ./.venv/Scripts/python.exe scripts/prepare_training_dataset.py --source "D:\combined_source" --output "../../Data/images/project_files/full_project/datasets/polyp_v3_rebuild"
 ```
 
 The readiness checker currently checks the v3 dataset and reports unresolved

@@ -1,0 +1,4 @@
+# From the repository root in PowerShell, use the shared manual test images.
+Set-Location -LiteralPath ".\illumination_control_system\PWM_AI_Model"
+
+& ..\..\full_project\.venv\Scripts\python.exe -B trained_model\scripts\run_mcu_pipeline_sim.py

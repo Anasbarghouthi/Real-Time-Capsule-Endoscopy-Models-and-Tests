@@ -36,17 +36,14 @@
 - Publication: https://arxiv.org/abs/2104.11138
 - Related GitHub: https://github.com/DebeshJha/NanoNet
 - Status in this project:
-  - Link saved for the report.
-  - Not merged into the YOLO training dataset yet because it targets capsule-endoscopy segmentation and needs a separate inspection/conversion step.
+  - V4 includes 47 positive frames with boxes derived from the segmentation masks.
+    See the [V4 build record](../V2/reports/polyp_v4/README.md) for exclusions and splits.
 
-## Simple Report Text
+## Original polyp_v3 preparation
 
 The training data was expanded using publicly available gastrointestinal polyp datasets. The original local data was based on Kvasir-SEG-style polyp images with masks and bounding boxes. To increase dataset size and diversity, PolypDB was downloaded and merged because it contains multi-center, multi-modality polyp images with masks. Each PolypDB mask was converted into a YOLO bounding box. Kvasir-SEG was downloaded for documentation and verification, but it was not duplicated in the final dataset because its images were already present in the local data. PolypGen and KvasirCapsule SEG were saved as future dataset sources because they require separate access/conversion.
 
 ## Current Local Training Files
 
-- Active audited dataset: `datasets/polyp_v3/`
-- Active YOLO config: `datasets/polyp_v3/data.yaml`
-- Manifest and audit reports: `datasets/polyp_v3/manifest.csv` and
-  `datasets/polyp_v3/reports/`
-- Historical combined/source datasets: `../old_data_trash/`
+See [Data locations](../../DATA_LOCATIONS.md) for `polyp_v3` and `polyp_v4`.
+Each dataset has its own `data.yaml`, `manifest.csv` and `reports/` folder.

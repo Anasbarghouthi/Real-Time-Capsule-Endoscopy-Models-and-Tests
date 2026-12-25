@@ -1,0 +1,29 @@
+trial,interval,scene,effect,middle_frames,reference_flags,flags,delta
+1,00:00-00:12,A,Clean reference A (1x),80,54,54,0
+2,00:12-00:24,B,Clean reference B (1x),80,0,0,0
+3,00:24-00:36,C,Clean reference C (1x),80,49,49,0
+4,00:36-00:48,A,"Shadow patch, top row, column 1 (LED 1)",80,54,53,-1
+5,00:48-01:00,A,"Shadow patch, top row, column 2 (LED 2)",80,54,59,5
+6,01:00-01:12,A,"Shadow patch, top row, column 3 (LED 3)",80,54,55,1
+7,01:12-01:24,A,"Shadow patch, top row, column 4 (LED 4)",80,54,56,2
+8,01:24-01:36,A,"Shadow patch, bottom row, column 1 (LED 5)",80,54,57,3
+9,01:36-01:48,A,"Shadow patch, bottom row, column 2 (LED 6)",80,54,54,0
+10,01:48-02:00,A,"Shadow patch, bottom row, column 3 (LED 7)",80,54,48,-6
+11,02:00-02:12,A,"Shadow patch, bottom row, column 4 (LED 8)",80,54,50,-4
+12,02:12-02:24,A,"White patch, top row, column 1 (LED 1)",80,54,49,-5
+13,02:24-02:36,A,"White patch, top row, column 2 (LED 2)",80,54,64,10
+14,02:36-02:48,A,"White patch, top row, column 3 (LED 3)",80,54,59,5
+15,02:48-03:00,A,"White patch, top row, column 4 (LED 4)",80,54,57,3
+16,03:00-03:12,A,"White patch, bottom row, column 1 (LED 5)",80,54,50,-4
+17,03:12-03:24,A,"White patch, bottom row, column 2 (LED 6)",80,54,54,0
+18,03:24-03:36,A,"White patch, bottom row, column 3 (LED 7)",80,54,59,5
+19,03:36-03:48,A,"White patch, bottom row, column 4 (LED 8)",80,54,62,8
+20,03:48-04:00,B,"Moving white glare, sweeps across upper and lower regions",80,0,62,62
+21,04:00-04:12,B,Simultaneous left shadow and right glare,80,0,80,80
+22,04:12-04:24,B,"Gradual field dimming, then return to baseline",80,0,4,4
+23,04:24-04:36,B,Abrupt field overexposure and recovery,80,0,9,9
+24,04:36-04:48,C,Abrupt field underexposure and recovery,80,49,73,24
+25,04:48-05:00,C,Speed changes on clean footage,80,49,63,14
+26,05:00-05:12,C,Directional motion blur,80,49,70,21
+27,05:12-05:24,C,Frozen frame followed by catch-up to current source time,80,49,80,31
+28,05:24-05:36,C,Speed changes plus moving shadow and bright glare,80,49,64,15

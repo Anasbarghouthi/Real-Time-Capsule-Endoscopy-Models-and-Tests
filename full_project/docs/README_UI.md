@@ -32,7 +32,7 @@ http://127.0.0.1:8765
 To select a specific model:
 
 ```powershell
-python .\model_web_app.py --weights "..\old_data_trash\old model\runs\yolo_polyp\polyp_with_real_negatives\weights\best.pt"
+& .\.venv\Scripts\python.exe model_web_app.py --weights "runs\training\polyp_yolo26s_v1\weights\best.pt"
 ```
 
 ## Single Image Review
@@ -82,7 +82,7 @@ Box coordinates are normalized between `0` and `1`.
 This interface is for model testing and decision support only. It is not a final medical diagnosis tool.
 # Starting without a terminal
 
-On Windows, double-click `Start Model App.vbs` in the project root. It starts
+On Windows, double-click `app/Start Model App.vbs` in `full_project`. It starts
 the model using `pythonw.exe`, waits until the local server is ready, and opens
-`http://127.0.0.1:8765`. Double-click `Stop Model App.vbs` to stop the hidden
+`http://127.0.0.1:8765`. Double-click `app/Stop Model App.vbs` to stop the hidden
 server. Diagnostic output is written to `runs/app.log`.

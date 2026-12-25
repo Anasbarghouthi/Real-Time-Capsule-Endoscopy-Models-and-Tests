@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Polyp detection | V2 comparison</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f7f7;color:#193143;font:15px/1.45 "Segoe UI",sans-serif;margin:0}
+main{max-width:1170px;margin:30px auto;padding:0 24px}small{font-weight:700;letter-spacing:1.5px;color:#126c69}
+h1{font-size:clamp(24px,3vw,36px);letter-spacing:-1px;margin:4px 0}p{margin:6px 0 14px}
+.tools,section{background:white;border:1px solid #dce6e6;border-radius:12px;margin:16px 0;padding:15px 18px}
+.tools{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}input{width:230px;accent-color:#046963}
+button,select{font:inherit;color:inherit;background:#f6fafa;border:1px solid #b8cccc;padding:5px 10px;border-radius:6px;cursor:pointer}
+output{font-weight:bold;color:#066e64;font-variant-numeric:tabular-nums}section{overflow:auto;padding:0}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid #e1ebea}
+th{font-size:13px;line-height:1.4;color:#425b68;background:#edf3f3}
+th:first-child,td:first-child{text-align:left;font-weight:600}
+tr.chosen{background:#dff4ed;color:#085649}tbody tr:hover{background:#e8f0fa}
+.bar{display:inline-block;border-radius:3px;height:7px;margin-right:9px;background:#47829a;vertical-align:middle}
+.warm{background:#c77242}.count{display:inline-block;min-width:25px}
+footer{color:#49616c;font-size:14px}strong{color:#056358}
+</style></head><body><main>
+<small>YOLO V2 &nbsp; / &nbsp; POLYP_V4 VALIDATION &nbsp; / &nbsp; 1,023 IMAGES</small>
+<h1>False alarms and missed polyps</h1>
+<p id="choice"></p>
+<div class="tools">
+<label for="slider">Confidence &nbsp; <output id="conf"></output></label>
+<input id="slider" type="range" min="0" max="18" value="4" step="1">
+<button id="reset">Reset to 0.25</button>
+<label for="sort">Sort by</label><select id="sort">
+<option value="">Selection order at 0.25</option><option value="fp">Fewest false alarms</option>
+<option value="fn">Fewest misses</option><option value="capsule">Fewest capsule alarms</option>
+<option value="box_precision">Highest box precision</option><option value="localized_recall">Highest localized recall</option></select>
+</div>
+<section><table><thead><tr><th>Version</th><th>False alarms<br>of 282</th>
+<th>Capsule alarms<br>of 57</th><th>Missed images<br>of 741</th>
+<th>Image<br>recall</th><th>Localized<br>recall</th><th>Box<br>precision</th><th>Box<br>recall</th>
+</tr></thead><tbody id="body"></tbody></table></section>
+<footer><p>Each bar uses the largest count in its column at the displayed threshold. Capsule alarms are included in false alarms. Localized recall requires a box to overlap an annotated polyp at IoU 0.50 or higher.</p>
+<p>At 0.25, eligible models missed at most eight positive images and flagged at most nine backgrounds. They rank by the mean of specificity, box precision and localized recall. The green row marks the original selection. Exploring other thresholds leaves the saved choice and the application unchanged.</p>
+<p>All 57 capsule images in validation are backgrounds. This comparison cannot measure capsule polyp sensitivity or performance on Raspberry Pi recordings.</p></footer>
+</main><script>
+const data=/*DATA*/[];
+const el=id=>document.getElementById(id);
+const pct=v=>v==null?'—':v.toFixed(2)+'%';
+function draw(){
+ const i=Number(el('slider').value),sort=el('sort').value;
+ const v=data.map(d=>({name:d.name,...d.points[i]}));
+ if(sort)v.sort((a,b)=>['fp','fn','capsule'].includes(sort)?a[sort]-b[sort]:b[sort]-a[sort]);
+ el('conf').textContent=v[0].threshold.toFixed(2);
+ const bar=(r,k)=>'<td><span class="bar '+(k==='fn'?'warm':'')+'" style="width:'+
+  (70*r[k]/Math.max(1,...v.map(x=>x[k])))+'px"></span><span class="count">'+r[k]+'</span></td>';
+ el('body').innerHTML=v.map(r=>'<tr class="'+(r.name===data[0].name?'chosen':'')+'"><td>'+r.name+'</td>'+
+  bar(r,'fp')+bar(r,'capsule')+bar(r,'fn')+
+  [r.recall,r.localized_recall,r.box_precision,r.box_recall].map(x=>'<td>'+pct(x)+'</td>').join('')+'</tr>').join('');
+}
+if(data.length){
+ el('choice').innerHTML='Selected at confidence 0.25 &nbsp; <strong>'+data[0].name+'</strong> &nbsp; · &nbsp; V1 remains active.';
+ el('slider').oninput=draw;el('sort').onchange=draw;
+ el('reset').onclick=()=>{el('slider').value=4;el('sort').value='';draw()};draw();
+}
+</script></body></html>

@@ -4,6 +4,10 @@ __pycache__/
 .venv/
 desktop.ini
 
+# Local training lock and downloaded plotting font
+/V2/sweep/queue.lock
+/configs/Ultralytics/Arial.ttf
+
 # Large local datasets and generated reports
 datasets/*/images/
 datasets/*/labels/

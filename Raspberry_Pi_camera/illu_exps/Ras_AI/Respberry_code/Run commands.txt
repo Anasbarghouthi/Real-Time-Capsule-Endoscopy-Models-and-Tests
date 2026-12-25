@@ -1,0 +1,10 @@
+Use Raspberry Pi OS. Keep the shared folder and experiment folders together.
+Run these commands in Ras_AI/Respberry_code after enabling I2C.
+make setup
+make check
+make identify
+This mode runs entirely on the Pi.
+make demo
+make test MAX=15
+make run MAX=15 SAVE=1
+Stop with Ctrl+C. Run make off if needed. See ../../README.md for wiring and channel mapping.

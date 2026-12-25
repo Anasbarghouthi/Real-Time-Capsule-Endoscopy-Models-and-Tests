@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\TUF\Desktop\5_1\Graduait Project\Ai model for capsule endoscopy for detection cancer\full_project\V2\train.py", line 94, in <module>
+    main()
+  File "C:\Users\TUF\Desktop\5_1\Graduait Project\Ai model for capsule endoscopy for detection cancer\full_project\V2\train.py", line 83, in main
+    subprocess.run(call, cwd=ROOT, check=True)
+  File "C:\Users\TUF\radioconda\Lib\subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['C:\\Users\\TUF\\Desktop\\5_1\\Graduait Project\\Ai model for capsule endoscopy for detection cancer\\full_project\\.venv\\Scripts\\python.exe', '-B', 'C:\\Users\\TUF\\Desktop\\5_1\\Graduait Project\\Ai model for capsule endoscopy for detection cancer\\full_project\\scripts\\train_yolo_model.py', '--data', 'C:\\Users\\TUF\\Desktop\\5_1\\Graduait Project\\Data\\images\\project_files\\full_project\\datasets\\polyp_v4\\data.yaml', '--model', 'C:\\Users\\TUF\\Desktop\\5_1\\Graduait Project\\Ai model for capsule endoscopy for detection cancer\\full_project\\runs\\training\\polyp_yolo26s_v1\\weights\\best.pt', '--project', 'C:\\Users\\TUF\\Desktop\\5_1\\Graduait Project\\Data\\images\\project_files\\full_project\\runs\\training', '--name', 'polyp_yolo26s_v2_fine_tune_20261220_054353_070103', '--imgsz', '640', '--batch', '8', '--seed', '42', '--device', '0', '--epochs', '40', '--patience', '10']' returned non-zero exit status 4294967295.

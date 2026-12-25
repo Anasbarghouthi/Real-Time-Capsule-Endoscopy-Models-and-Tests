@@ -79,13 +79,18 @@ def contact_sheet(rows, source, destination):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--source', type=Path, default=image_path('old_data_trash/combined_cancer_detection_dataset_with_negatives'))
+    parser.add_argument('--source', type=Path, required=True, help='Original combined dataset with positive and negative manifests')
     parser.add_argument('--output', type=Path, default=image_path('full_project/datasets/polyp_v3'))
     parser.add_argument('--seed', type=int, default=42)
     args = parser.parse_args()
     source, output = args.source.resolve(), args.output.resolve()
     if output.exists():
         raise SystemExit('Output exists; use a new version directory. No overwriting is supported.')
+    for name in ('combined_manifest.csv', 'negative_manifest.csv'):
+        if not (source / name).is_file():
+            parser.error(f'Missing source manifest {source / name}')
+    if not (source / 'images').is_dir() or not (source / 'labels').is_dir():
+        parser.error(f'Missing images or labels directory under {source}')
     output.mkdir(parents=True)
     reports = output/'reports'
     reports.mkdir()

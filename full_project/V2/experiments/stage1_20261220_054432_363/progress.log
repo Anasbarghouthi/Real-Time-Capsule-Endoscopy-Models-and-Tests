@@ -1,0 +1,31 @@
+Traceback (most recent call last):
+  File "C:\Users\TUF\Desktop\5_1\Graduait Project\Ai model for capsule endoscopy for detection cancer\full_project\scripts\train_yolo_model.py", line 305, in <module>
+    main()
+  File "C:\Users\TUF\Desktop\5_1\Graduait Project\Ai model for capsule endoscopy for detection cancer\full_project\scripts\train_yolo_model.py", line 301, in main
+    train_model(args)
+  File "C:\Users\TUF\Desktop\5_1\Graduait Project\Ai model for capsule endoscopy for detection cancer\full_project\scripts\train_yolo_model.py", line 272, in train_model
+    model.train(**train_kwargs)
+  File "C:\Users\TUF\Desktop\5_1\Graduait Project\Ai model for capsule endoscopy for detection cancer\full_project\.venv\Lib\site-packages\ultralytics\engine\model.py", line 880, in train
+    self.trainer.train()
+  File "C:\Users\TUF\Desktop\5_1\Graduait Project\Ai model for capsule endoscopy for detection cancer\full_project\.venv\Lib\site-packages\ultralytics\engine\trainer.py", line 254, in train
+    self._do_train()
+  File "C:\Users\TUF\Desktop\5_1\Graduait Project\Ai model for capsule endoscopy for detection cancer\full_project\.venv\Lib\site-packages\ultralytics\engine\trainer.py", line 607, in _do_train
+    ("%11s" * 2 + "%11.4g" * (2 + loss_length))
+torch.AcceleratorError: CUDA error: an illegal memory access was encountered
+Search for `cudaErrorIllegalAddress' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging consider passing CUDA_LAUNCH_BLOCKING=1
+The CUDA driver logged these messages, which may provide useful details:
+Returning 700 (CUDA_ERROR_ILLEGAL_ADDRESS) from cuStreamSynchronize
+
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\TUF\Desktop\5_1\Graduait Project\Ai model for capsule endoscopy for detection cancer\full_project\V2\train.py", line 94, in <module>
+    main()
+  File "C:\Users\TUF\Desktop\5_1\Graduait Project\Ai model for capsule endoscopy for detection cancer\full_project\V2\train.py", line 83, in main
+    subprocess.run(call, cwd=ROOT, check=True)
+  File "C:\Users\TUF\radioconda\Lib\subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['C:\\Users\\TUF\\Desktop\\5_1\\Graduait Project\\Ai model for capsule endoscopy for detection cancer\\full_project\\.venv\\Scripts\\python.exe', '-B', 'C:\\Users\\TUF\\Desktop\\5_1\\Graduait Project\\Ai model for capsule endoscopy for detection cancer\\full_project\\scripts\\train_yolo_model.py', '--data', 'C:\\Users\\TUF\\Desktop\\5_1\\Graduait Project\\Data\\images\\project_files\\full_project\\datasets\\polyp_v4\\data.yaml', '--model', 'C:\\Users\\TUF\\Desktop\\5_1\\Graduait Project\\Ai model for capsule endoscopy for detection cancer\\full_project\\runs\\training\\polyp_yolo26s_v1\\weights\\best.pt', '--project', 'C:\\Users\\TUF\\Desktop\\5_1\\Graduait Project\\Data\\images\\project_files\\full_project\\runs\\training', '--name', 'polyp_yolo26s_v2_fine_tune_20261220_054432_571650', '--imgsz', '640', '--batch', '8', '--seed', '42', '--device', '0', '--epochs', '40', '--patience', '10']' returned non-zero exit status 1.

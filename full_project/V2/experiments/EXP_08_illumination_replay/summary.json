@@ -1,0 +1,78 @@
+{
+  "frames": 3360,
+  "weights_sha256": "398a0f692dabf9a52b7265a3c029d61b6ae359bea7af7ea0b03a6d79b4595ee0",
+  "source": "GI illumination and motion trials.mp4",
+  "score_floor": 0.01,
+  "flags_at_025": 2345,
+  "labels": "Unreviewed. Flags are predictions only.",
+  "simulations": [
+    {
+      "mode": "Offline simulation without network, sensor or inference delays",
+      "policy": {
+        "base_fps": 2,
+        "boost_fps": 10,
+        "hold_ms": 3000,
+        "threshold": 0.25,
+        "consecutive_hits_to_start": 1
+      },
+      "sessions": 1,
+      "source_frames": 3360,
+      "source_gaps_over_150_ms": 0,
+      "metrics": {
+        "sampled_frames": 3212,
+        "positive_events": 0,
+        "events_sampled": 0,
+        "events_with_hit": 0,
+        "events_with_boost_request": 0,
+        "median_hit_delay_ms": null,
+        "median_boost_delay_ms": null,
+        "false_boost_starts": 0,
+        "negative_ms": 0,
+        "boosted_negative_ms": 0,
+        "false_starts_per_negative_minute": null,
+        "boosted_negative_fraction": null
+      },
+      "interpretation": [
+        "A positive event is a contiguous run of positive source labels.",
+        "A hit is a sampled score at or above threshold. Localization is unverified.",
+        "Boost delay measures time to the first hit requesting or extending a boost.",
+        "Medians exclude missed events. Null means no eligible observations.",
+        "Gaps over 150 ms can hide detections and bias duration estimates."
+      ]
+    },
+    {
+      "mode": "Offline simulation without network, sensor or inference delays",
+      "policy": {
+        "base_fps": 2,
+        "boost_fps": 10,
+        "hold_ms": 3000,
+        "threshold": 0.25,
+        "consecutive_hits_to_start": 2
+      },
+      "sessions": 1,
+      "source_frames": 3360,
+      "source_gaps_over_150_ms": 0,
+      "metrics": {
+        "sampled_frames": 3128,
+        "positive_events": 0,
+        "events_sampled": 0,
+        "events_with_hit": 0,
+        "events_with_boost_request": 0,
+        "median_hit_delay_ms": null,
+        "median_boost_delay_ms": null,
+        "false_boost_starts": 0,
+        "negative_ms": 0,
+        "boosted_negative_ms": 0,
+        "false_starts_per_negative_minute": null,
+        "boosted_negative_fraction": null
+      },
+      "interpretation": [
+        "A positive event is a contiguous run of positive source labels.",
+        "A hit is a sampled score at or above threshold. Localization is unverified.",
+        "Boost delay measures time to the first hit requesting or extending a boost.",
+        "Medians exclude missed events. Null means no eligible observations.",
+        "Gaps over 150 ms can hide detections and bias duration estimates."
+      ]
+    }
+  ]
+}

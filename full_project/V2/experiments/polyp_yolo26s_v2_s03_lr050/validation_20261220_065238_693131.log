@@ -1,0 +1,44 @@
+Scored 200 validation images
+Scored 400 validation images
+Scored 600 validation images
+Scored 800 validation images
+Scored 1000 validation images
+{
+  "created_utc": "2026-12-20T06:52:38.883478+00:00",
+  "split": "val",
+  "dataset": "polyp_v4",
+  "manifest_sha256": "21f1a2aa42a5bd5f94957719795b1c2d8bc95cd4e8524df80b5377bd658c4bdf",
+  "weights_sha256": "9e8776f83369e4dae5ef4e786dbb0bcd5535d912f9b1b486ab1369cda257a7a5",
+  "model": "polyp_yolo26s_v2_s03_lr050",
+  "imgsz": 640,
+  "score_floor": 0.01,
+  "iou_match": 0.5,
+  "device": "0",
+  "torch": "2.14.0+cu130",
+  "ultralytics": "8.4.163",
+  "operating_point": {
+    "threshold": 0.25,
+    "images": 1023,
+    "tp": 730,
+    "fp": 7,
+    "fn": 11,
+    "tn": 275,
+    "recall": 98.516,
+    "specificity": 97.518,
+    "fpr": 2.482,
+    "precision": 99.05,
+    "f1": 98.782,
+    "localized_recall": 89.609,
+    "box_tp": 668,
+    "box_fp": 178,
+    "box_fn": 85,
+    "box_precision": 78.96,
+    "box_recall": 88.712
+  },
+  "latency_ms": {
+    "median": 16.09,
+    "p95": 22.593
+  }
+}
+Control positives: ['orange', 'black', 'blue', 'green']
+Saved C:\Users\TUF\Desktop\5_1\Graduait Project\Ai model for capsule endoscopy for detection cancer\full_project\V2\experiments\polyp_yolo26s_v2_s03_lr050\validation

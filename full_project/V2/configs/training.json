@@ -1,0 +1,12 @@
+{
+  "dataset": "polyp_v4",
+  "imgsz": 640,
+  "batch": 8,
+  "device": "0",
+  "seed": 42,
+  "experiments": {
+    "fine_tune": {"initial": "V1", "epochs": 40, "patience": 10},
+    "pi_tune": {"initial": "candidate", "epochs": 15, "patience": 5},
+    "retrain": {"initial": "yolo26s.pt", "epochs": 100, "patience": 20}
+  }
+}

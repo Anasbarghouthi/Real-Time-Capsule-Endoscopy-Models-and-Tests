@@ -8,4 +8,5 @@
 | `README_UI.md` | Existing browser interface use |
 | `TRAINING_RESULTS.md` | Completed run, held-out test metrics, selected checkpoint and limitations |
 
-Historical workflow documents are in `../../old_data_trash/historical_docs/`.
+See the [V2 workflow](../V2/README.md) and [current data locations](../../DATA_LOCATIONS.md)
+for the Wi-Fi model, Pi recordings and shared datasets.

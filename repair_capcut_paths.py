@@ -76,8 +76,9 @@ def main() -> None:
     if not staged:
         print("CapCut project paths already match data_paths.json.")
         return
-    backup = PROJECT_ROOT / ("CapCut project 1211 path backup " + datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
-    backup.mkdir()
+    backup = PROJECT_ROOT / "migration_archive" / "capcut_backups" / (
+        "CapCut project 1211 path backup " + datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
+    backup.mkdir(parents=True)
     for relative, (raw, _) in staged.items():
         saved = backup / relative
         saved.parent.mkdir(parents=True, exist_ok=True)

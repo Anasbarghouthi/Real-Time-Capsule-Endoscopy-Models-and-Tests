@@ -1,0 +1,11 @@
+{
+  "version": "polyp-yolo26s-v1",
+  "weights": "runs/training/polyp_yolo26s_v1/weights/best.pt",
+  "sha256": "398a0f692dabf9a52b7265a3c029d61b6ae359bea7af7ea0b03a6d79b4595ee0",
+  "dataset": "polyp_v3",
+  "class": "polyp",
+  "confidence": 0.25,
+  "imgsz": 640,
+  "training": "configs/training_plan.json",
+  "evaluation": "runs/yolo_eval/polyp_yolo26s_v1_test/evaluation_summary.json"
+}

@@ -1,0 +1,5 @@
+{
+  "weights_data": "full_project/runs/training/polyp_yolo26s_v2_s01_lr100/weights/best.pt",
+  "sha256": "1680633d466bde1a49c3000bd608eeceec3348b04494a17af70e059b78598591",
+  "status": "Research candidate"
+}

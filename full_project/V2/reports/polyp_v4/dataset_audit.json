@@ -1,0 +1,141 @@
+{
+  "dataset": "polyp_v4",
+  "manifest_sha256": "21f1a2aa42a5bd5f94957719795b1c2d8bc95cd4e8524df80b5377bd658c4bdf",
+  "accepted": 6873,
+  "decoded": 6873,
+  "splits": {
+    "train": {
+      "positive": 3504,
+      "negative": 1325,
+      "boxes": 3556
+    },
+    "val": {
+      "positive": 741,
+      "negative": 282,
+      "boxes": 753
+    },
+    "test": {
+      "positive": 736,
+      "negative": 285,
+      "boxes": 743
+    }
+  },
+  "sources": {
+    "base_segmented_images": {
+      "positive": 1000,
+      "train_positive": 702,
+      "val_positive": 149,
+      "test_positive": 149
+    },
+    "Kvasir": {
+      "negative": 1500,
+      "test_negative": 225,
+      "val_negative": 225,
+      "train_negative": 1050
+    },
+    "PolypDB": {
+      "positive": 3934,
+      "train_positive": 2755,
+      "val_positive": 592,
+      "test_positive": 587
+    },
+    "Kvasir-Capsule": {
+      "positive": 47,
+      "train_positive": 47,
+      "negative": 392,
+      "train_negative": 275,
+      "val_negative": 57,
+      "test_negative": 60
+    }
+  },
+  "source_groups": {
+    "base_segmented_images": {
+      "train": 909,
+      "val": 83,
+      "test": 8
+    },
+    "Kvasir": {
+      "normal-z-line": 500,
+      "normal-cecum": 500,
+      "normal-pylorus": 500
+    },
+    "PolypDB": {
+      "BKAI_BLI": 70,
+      "BKAI_FICE": 70,
+      "BKAI_LCI": 60,
+      "BKAI_WLI": 1000,
+      "Karolinska_WLI": 30,
+      "Simula_NBI": 146,
+      "Simula_WLI": 2558
+    },
+    "Kvasir-Capsule": {
+      "polyp": 47,
+      "normal_clean_mucosa": 392
+    }
+  },
+  "source_predicts_label": false,
+  "quality": {
+    "base_segmented_images": {
+      "brightness": {
+        "p5": 74.41,
+        "p50": 97.6,
+        "p95": 117.54
+      },
+      "contrast": {
+        "p5": 44.84,
+        "p50": 60.02,
+        "p95": 72.03
+      }
+    },
+    "Kvasir": {
+      "brightness": {
+        "p5": 78.32,
+        "p50": 104.34,
+        "p95": 147.98
+      },
+      "contrast": {
+        "p5": 43.8,
+        "p50": 57.41,
+        "p95": 69.55
+      }
+    },
+    "PolypDB": {
+      "brightness": {
+        "p5": 54.8,
+        "p50": 87.35,
+        "p95": 123.05
+      },
+      "contrast": {
+        "p5": 48.42,
+        "p50": 61.64,
+        "p95": 75.79
+      }
+    },
+    "Kvasir-Capsule": {
+      "brightness": {
+        "p5": 93.08,
+        "p50": 105.76,
+        "p95": 110.09
+      },
+      "contrast": {
+        "p5": 29.18,
+        "p50": 35.11,
+        "p95": 48.22
+      }
+    }
+  },
+  "missing_ids": {
+    "patient_id": 6873,
+    "video_id": 6434
+  },
+  "similarity_groups": 6455,
+  "duplicate_images": 0,
+  "cross_split_groups": {
+    "group": 0,
+    "patient_id": 0,
+    "video_id": 0,
+    "session_id": 0,
+    "pixels": 0
+  },
+  "issues": []
+}

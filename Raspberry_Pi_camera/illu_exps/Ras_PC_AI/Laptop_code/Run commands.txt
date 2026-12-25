@@ -1,0 +1,7 @@
+In PowerShell from Ras_PC_AI/Laptop_code
+make setup
+make check
+ipconfig
+make
+Use the laptop Wi-Fi IPv4 on the Pi and verify the fingerprint. Press Q in the preview to stop.
+Start make again for a new session. Use make headless for terminal only or make SAVE=1 to save JPEGs.

@@ -1,0 +1,5 @@
+{
+  "weights_data": "full_project/runs/training/polyp_yolo26s_v2_fine_tune_20261220_054645_888555/weights/best.pt",
+  "sha256": "dc48b7df47433ecdeb1e863b123707bf4d7693cb4c64490a15591d561a62ca3c",
+  "status": "Candidate awaiting validation"
+}

@@ -1,0 +1,5 @@
+source,threshold,images,tp,fp,fn,tn,recall,specificity,fpr,precision,f1,localized_recall,box_tp,box_fp,box_fn,box_precision,box_recall
+Kvasir,0.25,225,0,2,0,223,,99.111,0.889,0.0,0.0,,0,2,0,0.0,
+Kvasir-Capsule,0.25,57,0,6,0,51,,89.474,10.526,0.0,0.0,,0,6,0,0.0,
+PolypDB,0.25,592,585,0,7,0,98.818,,,100.0,99.405,89.189,528,137,64,79.398,89.189
+base_segmented_images,0.25,149,149,0,0,0,100.0,,,100.0,100.0,93.96,145,32,16,81.921,90.062

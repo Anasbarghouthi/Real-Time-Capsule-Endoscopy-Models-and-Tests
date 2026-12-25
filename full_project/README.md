@@ -1,91 +1,59 @@
-# Full project: conventional-endoscopy polyp detection
+# Polyp detection model
 
-This directory contains everything required to audit the active dataset, train and
-evaluate the new model, and run the browser interface. Historical and superseded
-material is outside this directory in `../old_data_trash/`.
+This folder contains the YOLO polyp detector, training tools and local web
+interface. The web app uses V1. The [Wi-Fi receiver](../Raspberry_Pi_camera/comm_exps/WIFI/README.md)
+defaults to V2.09. Both are research prototypes for polyp detection.
 
-## Current scope
+## Find a component
 
-The active data contains conventional-endoscopy images with one object-detection
-class: `polyp`. It does not contain pathology-confirmed cancer labels and is not a
-capsule-endoscopy dataset. The new run is therefore an exploratory polyp detector,
-not a clinical cancer system.
+| Item | Purpose |
+| --- | --- |
+| [V1](V1/) | Verify the original checkpoint and inference pipeline |
+| [V2](V2/README.md) | Dataset preparation, Pi capture and fine-tuning |
+| [V2 comparison](V2/sweep/results/comparison.md) | Ten trials and both baselines |
+| [`app/`](app/) | Start and stop the web interface on Windows |
+| [`model_web_app.py`](model_web_app.py) | Loads the selected model and serves the interface |
+| [`web_interface/`](web_interface/) | Browser pages for selecting images and viewing results |
+| [`scripts/`](scripts/) | Prepare data, check it, train and evaluate the model |
+| [`configs/`](configs/) | Training settings and the selected model path |
+| [`docs/`](docs/) | Dataset sources, training results and other details |
+| [`runs/`](runs/) | Existing model weights and run records |
+| `datasets/` | Local dataset metadata; images are in the separate Data folder |
+| `yolo26s.pt` | Pretrained starting model used for training |
+| `run_all.ps1` | Run checks, train, evaluate and open the interface |
+| `requirements.txt` | Python dependencies |
+| `.venv/` | Local Python environment |
 
-## Directory map
+## Run the existing model
 
-| Path | Purpose | Output |
-|---|---|---|
-| `datasets/polyp_v3/` | Audited, self-contained active dataset | Train/validation/test images, labels, masks, manifest, audit reports |
-| `scripts/` | Preparation checks, training and evaluation | Readiness report, model runs and evaluation reports |
-| `configs/training_plan.json` | Fixed settings for the authorized run | Reviewable training configuration |
-| `configs/application_model.json` | Checkpoint selected by the application | Deterministic inference model path |
-| `model_web_app.py` | Local inference HTTP server | `/predict` API and the browser app |
-| `Start Model App.vbs` | Double-click Windows launcher | Starts the server invisibly and opens the browser |
-| `Stop Model App.vbs` | Double-click Windows stop action | Stops the hidden server process |
-| `run_all.ps1` | One-command Windows workflow | Checks, new training run, evaluation, model selection and web app |
-| `web_interface/` | HTML, CSS and JavaScript frontend | Single-image/folder review and CSV export |
-| `docs/` | Current documentation and provenance | Human-readable project records |
-| `.venv/` | Isolated Python environment | Project-specific packages; ignored by Git |
-| `runs/` | Created by training/evaluation | Weights, metrics, plots and configuration |
+On Windows, open [`app/`](app/) and double-click **Start Model App.vbs**.
+To stop it, double-click **Stop Model App.vbs**. The interface opens at
+`http://127.0.0.1:8765`; its log is `runs/app.log`.
 
-## Verified data
+The selected model is
+[`runs/training/polyp_yolo26s_v1/weights/best.pt`](runs/training/polyp_yolo26s_v1/weights/best.pt).
+`best.pt` is the checkpoint selected during training; `last.pt` is the final
+checkpoint. The app reads its choice from
+[`configs/application_model.json`](configs/application_model.json).
 
-- Total images: 6,434
-- Positive images: 4,934
-- Negative images: 1,500
-- Training: 4,507
-- Validation: 966
-- Test: 961
-- YOLO boxes: 5,005
-- Exact duplicate/similarity groups do not cross splits
+## Data and training
 
-Patient/video identifiers are unavailable, so the split is provisional rather
-than proven patient-independent.
+V2 uses [polyp_v4](V2/reports/polyp_v4/README.md). Run `make audit-v4`
+from this folder to verify its 6,873 images and labels.
 
-## Use without PowerShell
+The V1 dataset is in the sibling folder
+`Data/images/project_files/full_project/datasets/polyp_v3/`. Its images remain
+divided into `train`, `val` and `test`. New training and evaluation plots and
+weights default to `Data/images/project_files/full_project/runs/`. The shared
+location is controlled by [`../data_paths.json`](../data_paths.json); see
+[`../DATA_LOCATIONS.md`](../DATA_LOCATIONS.md).
 
-Double-click `Start Model App.vbs`. The server starts without a console window
-and the browser opens automatically at `http://127.0.0.1:8765`. Double-click
-`Stop Model App.vbs` when finished. Runtime messages are saved in
-`runs/app.log`.
-
-## Commands
-
-From PowerShell opened in this `full_project` directory, the complete workflow is:
+From PowerShell in `full_project`, check the dataset without training:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\run_all.ps1
+& .\.venv\Scripts\python.exe scripts\train_yolo_model.py --check-only
 ```
 
-This creates a unique run name, so it does not overwrite an earlier model. It
-starts the interface after training and evaluation finish. Open
-`http://127.0.0.1:8765` and press `Ctrl+C` in PowerShell to stop the server.
-
-The individual commands are:
-
-```powershell
-# Verify files and environment
-& .\.venv\Scripts\python.exe scripts\check_training_readiness.py
-
-# Run preparation tests
-& .\.venv\Scripts\python.exe scripts\test_preparation.py
-
-# Train with the authorized defaults
-& .\.venv\Scripts\python.exe scripts\train_yolo_model.py --test-after
-
-# Re-evaluate the newest trained best.pt
-& .\.venv\Scripts\python.exe scripts\test_yolo_model.py
-
-# Run the UI using configs/application_model.json
-& .\.venv\Scripts\python.exe model_web_app.py
-```
-
-Read `scripts/README.md` for what every executable produces and
-`docs/TRAINING_PREPARATION.md` for the dataset limitations.
-
-## Completed model
-
-The `polyp_yolo26s_v1` run completed all 100 epochs. Its selected `best.pt` is
-used by the browser application. Held-out test results were 89.63% mAP50 and
-81.38% mAP50-95. See `docs/TRAINING_RESULTS.md` for the full evaluation and its
-interpretation limits.
+For the individual preparation, training and evaluation commands, see
+[`scripts/README.md`](scripts/README.md). The existing run's evaluation and
+limitations are in [`docs/TRAINING_RESULTS.md`](docs/TRAINING_RESULTS.md).

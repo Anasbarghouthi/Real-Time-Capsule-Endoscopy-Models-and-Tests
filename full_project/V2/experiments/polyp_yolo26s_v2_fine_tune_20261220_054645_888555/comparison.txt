@@ -1,0 +1,10 @@
+Validation percentages at confidence 0.25
+Measure                  Baseline   Candidate    Change (pp)
+box_precision               76.21       76.34          +0.12
+box_recall                  89.77       89.11          -0.66
+localized_recall            90.82       89.88          -0.94
+precision                   92.92       98.79          +5.87
+recall                      99.19       98.92          -0.27
+specificity                 80.14       96.81         +16.67
+fpr                         19.86        3.19         -16.67
+f1                          95.95       98.85          +2.90

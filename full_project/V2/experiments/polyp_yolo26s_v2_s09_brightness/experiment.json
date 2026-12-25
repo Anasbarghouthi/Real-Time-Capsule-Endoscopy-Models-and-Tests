@@ -1,0 +1,72 @@
+{
+  "run_id": "polyp_yolo26s_v2_s09_brightness",
+  "dataset": {
+    "dataset": "polyp_v4",
+    "input_images": 6873,
+    "base_images": 6434,
+    "added_images": 439,
+    "splits": {
+      "train": 4829,
+      "val": 1023,
+      "test": 1021
+    },
+    "added_splits": {
+      "train": 322,
+      "val": 57,
+      "test": 60
+    },
+    "added_sessions": {
+      "train": 25,
+      "val": 6,
+      "test": 6
+    },
+    "positive_images": 4981,
+    "negative_images": 1892,
+    "sources": {
+      "base_segmented_images": 1000,
+      "Kvasir": 1500,
+      "PolypDB": 3934,
+      "Kvasir-Capsule": 439
+    },
+    "patient_independence": false,
+    "manifest_sha256": "21f1a2aa42a5bd5f94957719795b1c2d8bc95cd4e8524df80b5377bd658c4bdf"
+  },
+  "initial_sha256": "dc48b7df47433ecdeb1e863b123707bf4d7693cb4c64490a15591d561a62ca3c",
+  "parent_run": "polyp_yolo26s_v2_fine_tune_20261220_054645_888555",
+  "parameters": {
+    "epochs": 3,
+    "patience": 0,
+    "imgsz": 640,
+    "batch": 8,
+    "device": "0",
+    "workers": 4,
+    "seed": 42,
+    "deterministic": true,
+    "optimizer": "AdamW",
+    "momentum": 0.9,
+    "lr0": 0.0001,
+    "lrf": 0.1,
+    "warmup_epochs": 0.25,
+    "warmup_bias_lr": 0.0,
+    "weight_decay": 0.0005,
+    "mosaic": 0.5,
+    "close_mosaic": 0,
+    "plots": false,
+    "save": true,
+    "val": true,
+    "split": "val",
+    "exist_ok": false,
+    "hsv_v": 0.6
+  },
+  "command": [
+    "C:\\Users\\TUF\\Desktop\\5_1\\Graduait Project\\Ai model for capsule endoscopy for detection cancer\\full_project\\.venv\\Scripts\\python.exe",
+    "-B",
+    "-u",
+    "-m",
+    "V2.sweep.run",
+    "--worker",
+    "09_brightness",
+    "--epochs",
+    "3"
+  ]
+}

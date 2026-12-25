@@ -1,6 +1,14 @@
 # Dataset versions
 
-## Active version: `polyp_v3`
+Both prepared datasets are in the sibling `Data/images/project_files/full_project/datasets/` folder.
+
+## V2 experiments and Wi-Fi
+
+[polyp_v4](../V2/reports/polyp_v4/README.md) retains the 6,434 V3 images and adds
+439 capsule frames. All positive capsule frames come from one training video.
+Use `make audit-v4` from `full_project` to check the installed dataset.
+
+## V1 web app and original training
 
 This is the active audited dataset for the authorized exploratory run. It contains conventional
 endoscopy images with one detection class, `polyp`.
@@ -27,9 +35,9 @@ independence.
 
 ## Superseded version: `polyp_v2`
 
-This version is retained in `../../old_data_trash/datasets/polyp_v2/` as an audit record. Its first perceptual grouping method
+The superseded dataset was removed. Its first perceptual grouping method
 allowed transitive similarity chains, creating an overly broad 785-image group.
 Do not use it for training. `polyp_v3` adds luminance verification and
 complete-linkage grouping to prevent that behavior.
 
-Neither version is a capsule-endoscopy dataset or a confirmed-cancer dataset.
+The datasets have no verified cancer labels.
