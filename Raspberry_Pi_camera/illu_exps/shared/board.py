@@ -4,6 +4,18 @@ import time
 from control import STEP, check_vector
 
 OFF = [0, 0, 0, 16]
+I2C_BUS = 1  # Linux selects SDA1 and SCL1 through the Pi's hardware I2C driver.
+I2C_DEVICE = f"/dev/i2c-{I2C_BUS}"
+
+
+def wiring(address, channels):
+    return (
+        f"PCA9685 at 0x{address:02X} on {I2C_DEVICE} (Pi physical header pins)\n"
+        "Pin 1 (3.3 V) -> VCC, pin 6 (GND) -> GND\n"
+        "Pin 3 (GPIO2/SDA1) -> SDA, pin 5 (GPIO3/SCL1) -> SCL\n"
+        "Keep V+ separate from VCC. OE must be low to enable outputs.\n"
+        "Driver inputs in image order: " + ", ".join(f"CH{ch}" for ch in channels)
+    )
 
 
 class Board:
@@ -89,4 +101,22 @@ def open_bus():
         from smbus import SMBus
     except ImportError:
         from smbus2 import SMBus
-    return SMBus(1)
+    try:
+        return SMBus(I2C_BUS)
+    except FileNotFoundError as exc:
+        raise SystemExit(
+            f"{I2C_DEVICE} missing. Enable I2C in sudo raspi-config > Interface Options, "
+            "reboot and run make check-pwm."
+        ) from exc
+    except PermissionError as exc:
+        raise SystemExit(f"Cannot access {I2C_DEVICE}. Check your user's i2c group access.") from exc
+
+
+def read_mode1(bus, address):
+    try:
+        return bus.read_byte_data(address, 0)
+    except OSError as exc:
+        raise SystemExit(
+            f"Cannot read MODE1 at 0x{address:02X} on {I2C_DEVICE}: {exc}. "
+            "Power down and check VCC, GND, SDA, SCL and the address jumpers."
+        ) from exc

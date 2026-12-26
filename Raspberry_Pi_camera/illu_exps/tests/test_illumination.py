@@ -38,6 +38,33 @@ class FakeBus:
 
 
 class ControllerTests(unittest.TestCase):
+    def test_pin_map_uses_configured_channels_without_hardware(self):
+        with patch.object(sys, "argv", ["experiment.py","Ras_PC","pins","--channels","3,2,1,0"]), \
+             patch.object(app, "open_bus") as op, patch("builtins.print") as output:
+            app.main()
+        op.assert_not_called()
+        description = output.call_args.args[0]
+        for part in ("/dev/i2c-1", "GPIO2/SDA1", "GPIO3/SCL1", "CH3, CH2, CH1, CH0"):
+            self.assertIn(part, description)
+
+    def test_board_check_only_reads_configured_address(self):
+        bus = MagicMock()
+        bus.read_byte_data.return_value = 1
+        with patch.object(sys, "argv", ["experiment.py","Ras_AI","check-pwm","--addr","0x41"]), \
+             patch.object(app, "open_bus", return_value=bus), patch("builtins.print"):
+            app.main()
+        bus.read_byte_data.assert_called_once_with(0x41, 0)
+        bus.write_byte_data.assert_not_called()
+        bus.write_i2c_block_data.assert_not_called()
+        bus.close.assert_called_once()
+
+    def test_missing_i2c_bus(self):
+        driver = MagicMock()
+        driver.SMBus.side_effect = FileNotFoundError()
+        with patch.dict(sys.modules, {"smbus": driver}), self.assertRaisesRegex(SystemExit, "raspi-config"):
+            board.open_bus()
+        driver.SMBus.assert_called_once_with(1)
+
     def test_actual_model_dark_and_bright(self):
         gray = np.tile(np.arange(40,dtype=np.uint8),(240,6))
         self.assertGreater(control.infer(gray+30)[0],control.infer(gray+185)[0])

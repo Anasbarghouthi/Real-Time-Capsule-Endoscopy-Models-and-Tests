@@ -25,7 +25,13 @@ Keep a physical power disconnect available.
 | Pin 3, GPIO2 | SDA |
 | Pin 5, GPIO3 | SCL |
 | Pin 6, ground | GND shared with the driver supply |
-| Four LED driver inputs | CH0, CH1, CH2, CH3 signal pins |
+
+Use the six-pin logic header marked GND, OE, SCL, SDA, VCC, V+.
+Leave V+ and the green power terminal disconnected for the logic check.
+OE disables outputs when high. Leave it open only if the board has a pull-down.
+For a dedicated board without a pull-down, tie OE to GND if no other source drives OE.
+With load power off, connect CH0 through CH3 on the yellow PWM row to the four
+3.3 V compatible driver control inputs. Use a common ground.
 
 Keep the load supply separate from logic VCC. Do not put 5 V on the Pi I²C lines.
 The defaults are bus 1, address 0x40 and nominal 1 kHz. See the
@@ -54,11 +60,17 @@ Run once for all four modes.
 ```bash
 cd ~/illu_exps/Ras/Respberry_code
 make setup
+make pins
+make check-pwm
 make check
 make dry SAVE=1
 ```
 
-`check` lists cameras and reads MODE1. Confirm the board and address physically.
+`pins` displays the expected wiring without accessing hardware. Bus 1 selects
+GPIO2 and GPIO3 on the standard 40-pin header. No GPIO library is needed.
+`check-pwm` reads MODE1 without writing PWM or starting the camera. A response
+confirms communication only. Confirm the board and address physically.
+`check` also lists cameras. If /dev/i2c-1 is missing, enable I2C and reboot first.
 `dry` captures five frames without writing to the board. Use `make demo` to simulate
 the input without a camera or I²C device.
 

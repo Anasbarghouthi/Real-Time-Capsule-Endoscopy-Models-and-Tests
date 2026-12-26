@@ -14,7 +14,7 @@ import cv2
 import numpy as np
 
 import link
-from board import Board, open_bus
+from board import Board, I2C_BUS, open_bus, read_mode1, wiring
 from control import SIZE, decide, decode, network, windows
 
 
@@ -49,7 +49,7 @@ def ownership(addr):
     """Prevent simultaneous LED writers, including processes in other experiment folders."""
     with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as guard:
         try:
-            guard.bind(f"\0pi-illumination-bus1-{addr}")
+            guard.bind(f"\0pi-illumination-bus{I2C_BUS}-{addr}")
         except OSError as exc:
             raise RuntimeError("Unable to reserve the driver. Stop the other Pi experiment first.") from exc
         yield
@@ -193,7 +193,7 @@ def run_pi(args,cfg):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("mode",choices=["Ras_PC_AI","Ras_PC","Ras_AI","Ras"])
-    p.add_argument("action",choices=["listen","demo","dry","test","run","identify","check","off"])
+    p.add_argument("action",choices=["listen","demo","dry","test","run","identify","pins","check-pwm","check","off"])
     p.add_argument("--ip",default="")
     p.add_argument("--port",type=int,default=5010)
     p.add_argument("--channels",default="0,1,2,3")
@@ -212,19 +212,23 @@ def main():
             or not 0x40<=args.addr<=0x77 or args.addr==0x70):
         p.error("Check COUNT, INTERVAL, PORT and PCA address")
     cfg = config([int(x) for x in args.channels.split(",")],args.maximum,args.angle)
-    if args.action in ("check","off"):
+    if args.action in ("pins","check-pwm","check","identify","test","run"):
+        print(wiring(args.addr,cfg["channels"]),flush=True)
+    if args.action == "pins":
+        return
+    if args.action in ("check","check-pwm","off"):
         with closing(open_bus()) as bus:
+            if args.action=="off":
+                bus.write_byte_data(args.addr,0xfd,16)
+            else:
+                print("PCA MODE1 read",hex(read_mode1(bus,args.addr)))
             if args.action=="check":
                 from picamera2 import Picamera2
                 devices = Picamera2.global_camera_info()
                 if not devices:
                     raise RuntimeError("No camera detected")
                 print("Camera devices",devices)
-                print("PCA MODE1 read",hex(bus.read_byte_data(args.addr,0)))
-                return
-            if args.action=="off":
-                bus.write_byte_data(args.addr,0xfd,16)
-                return
+        return
     if args.action=="identify":
         with ownership(args.addr), Board(open_bus(),args.addr,cfg["channels"],args.maximum) as board:
             for i,ch in enumerate(cfg["channels"]):
